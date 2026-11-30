@@ -2,8 +2,8 @@
 #include <HX711.h>
 
 // HX711 circuit wiring
-const int DOUT_PIN = 6;
-const int SCK_PIN = 5;
+const int DOUT_PIN = 2;
+const int SCK_PIN = 4;
 
 HX711 hx;
 
@@ -15,7 +15,12 @@ void pre_defined_calibration();
 void setup() {
     Serial.begin(115200);    
     hx.begin(DOUT_PIN, SCK_PIN);
-
+    if (!hx.is_ready()){
+        while (true) {
+            Serial.println("ERROR");
+            delay(1000);
+        }
+    }
     delay(3000);
 }
 
@@ -56,24 +61,31 @@ String readInput() {
 }
 
 void test_weight(){
-    Serial.printf("Enter how many measurments that should be taken: ");
-    int n = readInput().toInt();
+    // Serial.printf("Enter how many measurments that should be taken: ");
+    // int n = readInput().toInt();
 
-    Serial.println("Wait 10s for stabilization.");
-    delay(10000);
+    Serial.println("Wait 3s for stabilization.");
+    delay(3000);
 
-    float measurment;
-    float tot = 0.0;
-    for (int i = 0; i < n; i++){
-        measurment = hx.get_units(10);
+    // float measurment;
+    // float tot = 0.0;
+    // for (int i = 0; i < n; i++){
+    //     measurment = hx.get_units(10);
+    //     Serial.println(measurment);
+
+    //     tot += measurment;
+    //     delay(500);
+    // }
+
+    // Serial.print("\nAverage = ");
+    // Serial.println(tot/(float)n);
+
+    while (true) {
+        float measurment = hx.get_units(10);
+        // Serial.print("\nAverage = ");
         Serial.println(measurment);
-
-        tot += measurment;
-        delay(500);
+        delay(100);
     }
-
-    Serial.print("\nAverage = ");
-    Serial.println(tot/(float)n);
 }
 
 void pre_defined_calibration(){
