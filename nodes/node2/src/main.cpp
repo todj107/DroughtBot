@@ -27,7 +27,7 @@ void setup() {
         camera_init_fail = true;
     }
 
-    if (!espnowBegin) {
+    if (!espnowBegin()) {
         Serial.println("Initializing espnow radio failed");
         // Try again in 5s
         delay(5000);

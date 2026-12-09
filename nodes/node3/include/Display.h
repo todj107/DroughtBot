@@ -13,8 +13,8 @@ private:
     Arduino_DataBus *bus;
     Arduino_GFX *gfx;
 
-    int _width = 160;
-    int _height = 128;
+    int _width = 320;
+    int _height = 170;
 
     int _head_cursor_y = 20;
     int _head_box_y[2] = {0, 25};

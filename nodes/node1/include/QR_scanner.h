@@ -17,6 +17,6 @@ private:
 public:
 	void begin(int8_t rxPin, int8_t txPin);
 	void start_scan();
-	bool get_qrcode(char *code);
+	bool get_qrcode(char *code, uint32_t timeout_ms);
 };
 

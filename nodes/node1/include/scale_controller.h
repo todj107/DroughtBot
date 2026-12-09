@@ -16,7 +16,7 @@ public:
      */
     ScaleController();
 
-    static constexpr float DEFAULT_SCALE = -396.06430054f;
+    static constexpr float DEFAULT_SCALE = 397.77499390f;   
     /**
      * @brief Connect the pins, sets scale and tare (offset).
      * @param dout_pin Data output pin

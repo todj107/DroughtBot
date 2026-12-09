@@ -7,14 +7,14 @@
 #include "espnow_protocol.h"
 
 // Pins
-#define PUMP_PIN (uint8_t)2
-#define SCALE_PIN_DOUT (uint8_t)6
-#define SCALE_PIN_SCK (uint8_t)5
-#define QR_RX_PIN (uint8_t)4
-#define QR_TX_PIN (uint8_t)5
+#define PUMP_PIN (uint8_t)11
+#define SCALE_PIN_DOUT (uint8_t)35
+#define SCALE_PIN_SCK (uint8_t)36
+#define QR_RX_PIN (uint8_t)33
+#define QR_TX_PIN (uint8_t)34
 
 // Internal error codes
-#define PROCESS_ABORTED -10
+#define INTERNAL_PROCESS_ABORTED -10
 
 ScaleController scale;
 PumpController pump(PUMP_PIN);
@@ -120,7 +120,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
 
         // Take scan measurements
         char qr_string[QR_BUFFER_SIZE];
-        if (!qr.get_qrcode(qr_string)) {
+        if (!qr.get_qrcode(qr_string, 10000)) {
             sendError(requestId, QR_SCANNER_ERROR);
             return;
         }
@@ -159,7 +159,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         busy = true;
         abortRequested = false;
         float end_weight = waterProcess(target_weight);
-        if (end_weight == PROCESS_ABORTED) {
+        if (end_weight == INTERNAL_PROCESS_ABORTED) {
             sendError(requestId, ABORTED_PROCESS);
             return;
         }
@@ -193,15 +193,15 @@ float waterProcess(float target_weight) {
 
     // Run the pump on full speed until 2 grams of goal weight.
     pump.runFullSpeed();
-    if (run(target_weight - 2.0f) == PROCESS_ABORTED) {
-        return PROCESS_ABORTED;
+    if (run(target_weight - 2.0f) == INTERNAL_PROCESS_ABORTED) {
+        return INTERNAL_PROCESS_ABORTED;
     }
 
     // 2 grams away from goal weight. Run the pump on slow mode.
     pump.runSlowSpeed();
     float stop_value = run(target_weight);
-    if (stop_value == PROCESS_ABORTED) {
-        return PROCESS_ABORTED;
+    if (stop_value == INTERNAL_PROCESS_ABORTED) {
+        return INTERNAL_PROCESS_ABORTED;
     }
 
     // Stop the pump
@@ -221,7 +221,7 @@ float waterProcess(float target_weight) {
  * @brief Pumps water until stop weight is reached.
  * @param stop Weight in grams.
  * @return The end weight on success, 
- * PROCESS_ABORTED if an abort-request was registered during the process.
+ * INTERNAL_PROCESS_ABORTED if an abort-request was registered during the process.
  */
 float run(float stop) {
     float value;
@@ -230,7 +230,7 @@ float run(float stop) {
         handleRequest();
         if (abortRequested){
             abortRequested = false;
-            return PROCESS_ABORTED;
+            return INTERNAL_PROCESS_ABORTED;
         }
         
         value = scale.get_stable_reading();
@@ -239,3 +239,5 @@ float run(float stop) {
 
     return value;
 }
+
+

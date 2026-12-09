@@ -2,8 +2,8 @@
 #include <HX711.h>
 
 // HX711 circuit wiring
-const int DOUT_PIN = 2;
-const int SCK_PIN = 4;
+const int DOUT_PIN = 35;
+const int SCK_PIN = 36;
 
 HX711 hx;
 
@@ -32,7 +32,8 @@ void loop() {
         // Calibration
         calibration();
     }
-    else if (choice == 1) {
+    // pre_defined_calibration();
+    if (choice == 1) {
         // Test weight
         test_weight();
     }
@@ -92,12 +93,16 @@ void pre_defined_calibration(){
     // float scale = -396.19039917;
     // long offset = 58586;
 
-    float scale = -396.06430054;
-    long offset = 58711;
+    // float scale = -396.06430054;
+    // long offset = 58711;
 
-    hx.set_scale();
+    // float scale = -349.52499390;
+    float scale = 397.77499390;
+    long offset = 279619;
+
+    hx.set_scale(scale);    
     hx.tare(20);
-    hx.set_scale(scale);
+    
 }
 
 

@@ -8,7 +8,7 @@ void qrScanner::reset_buffer() {
 
 // Public
 void qrScanner::begin(int8_t rxPin, int8_t txPin) {
-	_serial.begin(9600, SERIAL_8N1, rxPin, txPin);
+	_serial.begin(9600, SERIAL_8N1, rxPin, txPin);	
 }
 
 void qrScanner::start_scan() {
@@ -22,34 +22,27 @@ void qrScanner::start_scan() {
 	_scanning = true;
 }
 
-bool qrScanner::get_qrcode(char *code) {
-	if (!_scanning){
-		// Start scan has not been called
-		return false;
-	}
+bool qrScanner::get_qrcode(char *code, uint32_t timeout_ms) {
+    if (!_scanning) return false;
 
-	while (_serial.available() > 0 && _len <= QR_MAX_LEN) {
-		char c = _serial.read();
-		// End of QR code
-		if (c == '\r' || c == '\n') {
-			if (_len == 0)
-				continue;
-			
-			// Add end char
-			_buffer[_len] = '\0';
-			_len += 1;
+	Serial.println("QR CODE STARTED");
 
-			memcpy(code, _buffer, _len);
-			reset_buffer();
-			_scanning = false;
-
-			return true;
-		}
-		else {
-			_buffer[_len] = c;
-			_len += 1;
-		}
-	}
-
-	return false;
+    uint32_t start = millis();
+    while (millis() - start < timeout_ms) {
+        while (_serial.available() > 0) {
+            char c = _serial.read();
+            if (c == '\r' || c == '\n' || c == '\0') {
+                if (_len == 0) continue;
+                _buffer[_len] = '\0';
+                memcpy(code, _buffer, _len + 1);
+                reset_buffer();
+                _scanning = false;
+                return true;
+            }
+            if (_len < QR_MAX_LEN) _buffer[_len++] = c;   // extra chars are dropped
+        }
+        delay(5);
+    }
+    return false;   // timed out; _scanning stays true so you can retry
 }
+

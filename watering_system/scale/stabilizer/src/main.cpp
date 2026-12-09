@@ -5,7 +5,7 @@ ScaleController scale;
 
 void setup() {
     Serial.begin(115200);
-    scale.begin(6, 5, 0.3f);
+    scale.begin(36, 35, 0.3f, -349.52499390);
     delay(3000);
 }
 
@@ -17,7 +17,7 @@ void loop() {
 
     float value;
     do {
-        delay(10);
+        delay(100);
         Serial.print("Raw: ");
         Serial.print(scale.get_raw_reading());
         
