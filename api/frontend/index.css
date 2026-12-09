@@ -1,72 +1,277 @@
-form {
-    width: 200px;
-    padding: 10px;
-    /* border: 2px solid black; */
+:root {
+    --page: #829db3;
+    --nav: #2d2d2d;
+    --panel: #ebebeb;
+    --band: #d7dde2;
+    --row: #d9d9d9;
+    --row-hover: #cfcfcf;
+    --ink: #111;
+    --muted: #666;
+    --button: #444;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--ink);
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+}
+
+#nav {
+    height: 74px;
+    padding: 0 12% 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--nav);
+    border-radius: 0 0 18px 18px;
+}
+
+#nav .logo {
+    display: block;
+    width: 190px;
+    height: 38px;
+    overflow: hidden;
+}
+
+#nav .logo img {
+    display: block;
+    width: 211px;
+    margin: -32px 0 0 -9px;
+}
+
+#nav nav {
+    display: flex;
+    gap: 28px;
+}
+
+#nav nav a {
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+#nav nav a:hover {
+    text-decoration: underline;
+}
+
+.panel {
+    width: calc(100% - 48px);
+    max-width: 935px;
+    min-height: 560px;
+    margin: 47px auto 40px;
+    background: var(--panel);
+    border-radius: 12px;
+}
+
+.panel.compact {
+    min-height: 234px;
+}
+
+.panel_header {
+    min-height: 38px;
+    padding: 0 3px 0 26px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 48px;
+    align-items: center;
+    background: var(--band);
+    border-radius: 12px;
+}
+
+.panel_header > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.header_actions {
+    grid-column: 4 / 6;
+    justify-self: end;
+    display: flex;
+    gap: 6px;
+    padding: 3px 0;
+}
+
+.action_button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--button);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.action_button:hover {
+    background: #222;
+}
+
+.rows {
+    padding: 20px 3px 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.row {
+    min-height: 24px;
+    padding: 3px 13px 3px 26px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 48px;
+    align-items: center;
+    background: var(--row);
+}
+
+.row.link {
+    cursor: pointer;
+}
+
+.row.link:hover {
+    background: var(--row-hover);
+}
+
+.cell {
+    overflow-wrap: anywhere;
+}
+
+.cell::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.cell.primary::before {
+    content: none;
+}
+
+.edit_button {
+    grid-column: 5;
+    justify-self: end;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.edit_button:hover {
+    text-decoration: underline;
+}
+
+.thumbnail {
+    grid-column: 4;
+    grid-row: 2;
+    justify-self: end;
+    margin: 4px 0 2px;
+}
+
+.thumbnail img {
+    display: block;
+    width: 60px;
+    height: 54px;
+    object-fit: cover;
+    background: #8f8584;
+}
+
+.empty {
+    padding: 8px 26px;
+    color: var(--muted);
+}
+
+.form_dialog {
+    width: 320px;
+    padding: 20px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+}
+
+.form_dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.form_dialog h2 {
+    margin: 0 0 14px;
+    font-size: 18px;
+}
+
+.form_dialog label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.form_dialog input {
+    display: block;
+    width: 100%;
+    margin-top: 3px;
+    padding: 7px 8px;
+    border: 1px solid #c4c4c4;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+}
+
+.form_message {
+    min-height: 18px;
+    margin: 0 0 8px;
+    color: #b3261e;
+    font-size: 13px;
+}
+
+.form_actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.form_actions button {
+    padding: 7px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--row);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+.form_actions .primary_button {
+    background: var(--button);
+    color: #fff;
+}
+
+.form_actions .danger_button {
+    margin-right: auto;
+    background: #b3261e;
+    color: #fff;
 }
 
 .content {
-    display: flex;
-    justify-content: space-between;
-    gap: 50px;
+    width: calc(100% - 48px);
+    max-width: 935px;
+    margin: 47px auto 40px;
+    padding: 20px;
+    background: var(--panel);
+    border-radius: 12px;
 }
 
-/* .content .series {
-    border: 2px solid black;
-} */
-.content .list {
-    flex: 2;
+h1 {
+    margin: 20px 24px 0;
+    font-size: 20px;
 }
-.content .cud {
-    flex: 1;
-}
-
-.content .cud div form {
-    border: 2px solid black;
-    padding: 5px;
-}
-.content .cud div form input {
-    margin-bottom: 5px;
-}
-
-/* .content .list #item_list a {
-    display: block;
-    color: black;
-    text-decoration: none;
-
-    border: 1px solid gray;
-    padding: 5px;
-    margin: 10px 5px;    
-}
-.content .list #item_list a:hover {
-    background-color: lightgray;
-} */
-
-
-/* TABLE STYLING */
-.content .list #item_list table {
-    border: 1px solid black;
-    padding: 3px;
-}
-.content .list #item_list tbody tr {
-    position: relative;   /* the link's overlay is sized to the row */
-    cursor: pointer;
-}
-.content .list #item_list tbody td, .content .list #item_list th {
-    padding: 3px 10px;
-}
-.content .list #item_list tbody tr a {
-    color: inherit;
-    text-decoration: none;
-}
-.content .list #item_list tbody tr a::after {
-    content: "";
-    position: absolute;
-    inset: 0;             /* covers the entire row */
-}
-.content .list #item_list tbody tr:nth-child(odd) {
-    background-color: rgb(231, 231, 231);
-}
-.content .list #item_list tbody tr:hover {
-    background: lightgray;
-}
-/* END TABLE */

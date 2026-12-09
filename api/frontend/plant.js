@@ -1,185 +1,114 @@
 import {create, update, deletes, read} from "./api.js";
+import {
+    el, cell, edit_button, action_button, download_csv, format_date, get_param, open_form, render_nav
+} from "./ui.js";
 
-function handle_data(fields){
-    const data = {};
-    for (const [key, { input, convert }] of Object.entries(fields)) {
-        const value = input.value.trim();
-        if (value === "") continue;
-        data[key] = convert ? convert(value) : value;
-    }
+const serie_id = Number(get_param("serie_id"));
+let serie = null;
 
-    return data;
+function edit_plant(plant) {
+    open_form({
+        title: `Edit plant ${plant.id}`,
+        only_changed: true,
+        fields: [
+            {name: "serie_id", label: "Serie ID", value: plant.serie_id, number: true},
+            {name: "qr_code", label: "QR-code", value: plant.qr_code},
+            {name: "target_weight", label: "Target weight", value: plant.target_weight, number: true},
+            {name: "plant_type", label: "Plant type", value: plant.plant_type},
+        ],
+        on_submit: async (values) => {
+            if (Object.keys(values).length === 0) return null;
+            const result = await update(`/plants/${plant.id}`, values);
+            if (!result) return "Could not update plant";
+            get_plants();
+            return null;
+        },
+        on_delete: async () => {
+            const result = await deletes(`/plants/${plant.id}`);
+            if (!result) return "Could not delete plant";
+            get_plants();
+            return null;
+        },
+    });
+}
+
+function add_plants() {
+    open_form({
+        title: "Add plants",
+        submit_label: "Add",
+        fields: [
+            {name: "amount", label: "Number of plants", value: 1, number: true, required: true},
+            {name: "qr_code", label: "QR-code"},
+            {name: "target_weight", label: "Target weight", number: true, required: true},
+            {name: "plant_type", label: "Plant type"},
+        ],
+        on_submit: async ({amount, ...data}) => {
+            if (!Number.isInteger(amount) || amount < 1) return "Number of plants must be a positive integer";
+            if (amount > 1 && data.qr_code) return "QR-codes must be unique, leave it empty when adding several plants";
+
+            let created = 0;
+            for (let i = 0; i < amount; i++) {
+                if (!(await create("/plants", {...data, serie_id}))) break;
+                created++;
+            }
+
+            await get_plants();
+            return created === amount ? null : `Created ${created} of ${amount} plants, then an error occurred`;
+        },
+    });
+}
+
+function export_plants(plants) {
+    download_csv(
+        `${serie ? serie.name : `serie_${serie_id}`}_plants.csv`,
+        ["id", "serie_id", "qr_code", "target_weight", "plant_type"],
+        plants.map((p) => [p.id, p.serie_id, p.qr_code, p.target_weight, p.plant_type])
+    );
 }
 
 async function get_plants() {
-    const seriesId = new URLSearchParams(window.location.hash.slice(1)).get("serie_id");
-    if (!seriesId) {
-        response.textContent = "No Serie ID choosen";
+    if (!serie) {
+        serie = ((await read("/series")) ?? []).find((s) => s.id === serie_id) ?? null;
     }
+    const plants = (await read(`/series/${serie_id}/plants`)) ?? [];
 
-    const results = await read(`/series/${encodeURIComponent(seriesId)}/plants`);
+    const actions = el("div", "header_actions");
+    actions.append(
+        action_button("Add plant", add_plants),
+        action_button("Export", () => export_plants(plants), true)
+    );
+
+    const header = document.getElementById("panel_header");
+    header.replaceChildren(
+        el("span", "", serie ? serie.name : `Serie ${serie_id}`),
+        el("span", "", `${plants.length} plants`),
+        el("span", "", serie ? format_date(serie.created_at) : "-"),
+        actions
+    );
 
     const list = document.getElementById("item_list");
-    list.innerHTML = "";
+    list.replaceChildren();
 
-    // read() returns null on error
-    if (!results) {
-        list.textContent = "No Measurements found.";
+    if (plants.length === 0) {
+        list.appendChild(el("p", "empty", "No plants in this serie"));
         return;
     }
 
-    // for (const result of results) {
-    //     const link = document.createElement("a");
-    //     link.className = "child";
-    //     link.href = `./measurement.html#plant_id=${result.id}`;
-    //     link.textContent = `ID: ${result.id} | Serie ID: ${result.serie_id} | QR-Code: ${result.qr_code} | Target weight: ${result.target_weight} | Plant type: ${result.plant_type}`;
-    //     list.appendChild(link);
-    // }
-
-    const table = document.createElement("table");
-
-    const headRow = table.createTHead().insertRow();
-    for (const label of ["ID", "Serie ID", "QR-Code", "Target weight", "Plant type"]) {
-        const th = document.createElement("th");
-        th.textContent = label;
-        headRow.appendChild(th);
+    for (const plant of plants) {
+        const row = el("div", "row link");
+        row.append(
+            cell("", `Plant ${plant.id}`, "primary"),
+            cell("QR", plant.qr_code),
+            cell("Target", plant.target_weight),
+            cell("Type", plant.plant_type),
+            edit_button(() => edit_plant(plant))
+        );
+        row.addEventListener("click", () => {
+            window.location.href = `./measurement.html#plant_id=${plant.id}&serie_id=${serie_id}`;
+        });
+        list.appendChild(row);
     }
-
-    const tbody = table.createTBody();
-    for (const result of results) {
-        const row = tbody.insertRow();
-
-        const nameCell = row.insertCell();
-        const link = document.createElement("a");
-        link.href = `./measurement.html#plant_id=${result.id}`;
-        link.textContent = result.id;
-        nameCell.appendChild(link);
-
-        row.insertCell().textContent = result.serie_id;
-        row.insertCell().textContent = result.qr_code ?? "-";
-        row.insertCell().textContent = result.target_weight;
-        row.insertCell().textContent = result.plant_type ?? "-";
-    }
-
-    list.appendChild(table);
 }
 
-async function create_plant() {
-    const response = document.getElementById("response");
-
-    const seriesId = new URLSearchParams(window.location.hash.slice(1)).get("serie_id");
-    if (!seriesId) {
-        response.textContent = "No Serie ID choosen";
-    }
-
-    const fields = {
-        qr_code: { input: document.getElementById("create_qrcode") },
-        target_weight: { input: document.getElementById("create_target_weight"), convert: Number },
-        plant_type: { input: document.getElementById("create_plant_type") },
-    };
-
-    const data = handle_data(fields);
-    data.serie_id = Number(seriesId);
-    if (data.target_weight === undefined) {
-        response.textContent = "Target_weight must be set!";
-        return;
-    }
-
-    const amount = Number(document.getElementById("create_amount").value.trim()) || 1;
-    if (amount > 1 && data.qr_code) {
-        response.textContent = "QR codes must be unique, so leave it empty when creating several plants";
-        return;
-    }
-
-    let created = 0;
-    for (let i = 0; i < amount; i++) {
-        const result = await create("/plants", data);
-        if (!result) break;
-        created++;
-    }
-
-    response.textContent = created === amount
-        ? `${created} plant(s) successfully created`
-        : `Created ${created} of ${amount} plants, then an error occurred`;
-      
-    document.getElementById("create_plant").reset();
-    get_plants();
-}
-
-async function update_plant() {
-    const response = document.getElementById("response");
-
-    const id = document.getElementById("update_plant_id").value.trim();
-    if (!id) {
-        response.textContent = "Please enter a plant id";
-        return;
-    }
-
-    // Map each JSON key to its input and an optional converter
-    const fields = {
-        serie_id: { input: document.getElementById("update_serie_id"), convert: Number },
-        qr_code: { input: document.getElementById("update_qrcode") },
-        target_weight: { input: document.getElementById("update_target_weight"), convert: Number },
-        plant_type: { input: document.getElementById("update_plant_type") },
-    };
-
-    // Only include fields the user actually filled in
-    const data = handle_data(fields);
-
-    if (Object.keys(data).length === 0) {
-        response.textContent = "Enter at least one field to update";
-        return;
-    }
-
-    const result = await update(`/plants/${encodeURIComponent(id)}`, data);
-    if (!result) {
-        response.textContent = "Could not update Plant";
-        return;
-    }
-
-    response.textContent = "Plant successfully updated";
-    document.getElementById("update_plant").reset();
-    
-    get_plants();
-}
-
-async function delete_plant() {
-    const id = document.getElementById("delete_id").value.trim();
-
-    if (!id) {
-        response.textContent = "Please enter a plant id";
-        return;
-    }
-
-    const result = await deletes(`/plants/${encodeURIComponent(id)}`);
-
-    if (!result) {
-        response.textContent = "Could not delete Plant";
-        return;
-    }
-
-    response.textContent = "Plant successfully deleted";
-    document.getElementById("delete_plant").reset();
-    get_plants();
-}
-
-// Runs directly (once)
-const seriesId = new URLSearchParams(window.location.hash.slice(1)).get("serie_id");
-document.getElementById("caption").textContent = `Plants in Series_id = ${seriesId}`;
+render_nav(serie_id ? `./plant.html#serie_id=${serie_id}` : null);
 get_plants();
-
-// Runs when form is submitted
-document.getElementById("create_plant").addEventListener("submit", (event) => {
-    event.preventDefault();
-    create_plant();
-});
-
-document.getElementById("update_plant").addEventListener("submit", (event) => {
-    event.preventDefault();
-    update_plant();
-});
-
-document.getElementById("delete_plant").addEventListener("submit", (event) => {
-    event.preventDefault();
-    delete_plant(); 
-});

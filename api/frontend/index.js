@@ -1,133 +1,58 @@
-import {create, update, deletes, read} from "./api.js";
+import {update, deletes, read} from "./api.js";
+import {el, cell, edit_button, format_date, open_form, render_nav} from "./ui.js";
+
+function edit_series(serie) {
+    open_form({
+        title: `Edit ${serie.name}`,
+        only_changed: true,
+        fields: [{name: "name", label: "Name", value: serie.name, required: true}],
+        on_submit: async (values) => {
+            if (Object.keys(values).length === 0) return null;
+            const result = await update(`/series/${serie.id}`, values);
+            if (!result) return "Could not update series";
+            get_series();
+            return null;
+        },
+        on_delete: async () => {
+            const result = await deletes(`/series/${serie.id}`);
+            if (!result) return "Could not delete series";
+            get_series();
+            return null;
+        },
+    });
+}
 
 async function get_series() {
-    const results = await read("/series");
+    const series = (await read("/series")) ?? [];
+    const counts = await Promise.all(
+        series.map(async (serie) => ((await read(`/series/${serie.id}/plants`)) ?? []).length)
+    );
+
+    const header = document.getElementById("panel_header");
+    header.replaceChildren(el("span", "", "All series"), el("span", "", `${series.length} series`));
 
     const list = document.getElementById("item_list");
-    list.innerHTML = "";
+    list.replaceChildren();
 
-    // read() returns null on error
-    if (!results) {
-        list.textContent = "No Measurements found.";
+    if (series.length === 0) {
+        list.appendChild(el("p", "empty", "No series yet"));
         return;
     }
 
-    // for (const result of results) {
-    //     const link = document.createElement("a");
-    //     link.className = "child";
-    //     link.href = `./plant.html#serie_id=${result.id}`;
-    //     link.textContent = `ID: ${result.id} | Name: ${result.name} | Created at: ${result.created_at}`;
-    //     list.appendChild(link);
-    // }
-
-    const table = document.createElement("table");
-
-    const headRow = table.createTHead().insertRow();
-    for (const label of ["ID", "Name", "Created at"]) {
-        const th = document.createElement("th");
-        th.textContent = label;
-        headRow.appendChild(th);
-    }
-
-    const tbody = table.createTBody();
-    for (const result of results) {
-        const row = tbody.insertRow();
-
-        row.insertCell().textContent = result.id;
-
-        const nameCell = row.insertCell();
-        const link = document.createElement("a");
-        link.href = `./plant.html#serie_id=${result.id}`;
-        link.textContent = result.name;
-        nameCell.appendChild(link);
-
-        row.insertCell().textContent = new Date(result.created_at).toLocaleString();
-    }
-
-    list.appendChild(table);
+    series.forEach((serie, index) => {
+        const row = el("div", "row link");
+        row.append(
+            cell("", serie.name, "primary"),
+            cell("Created", format_date(serie.created_at)),
+            cell("Plants", counts[index]),
+            edit_button(() => edit_series(serie))
+        );
+        row.addEventListener("click", () => {
+            window.location.href = `./plant.html#serie_id=${serie.id}`;
+        });
+        list.appendChild(row);
+    });
 }
 
-async function create_serie() {
-    const input = document.getElementById("create_name");
-    const response = document.getElementById("response");
-
-    const name = input.value.trim();
-    if (!name) {
-        response.textContent = "Please enter a name";
-        return;
-    }
-
-    const result = await create("/series", { name });
-    if (!result) {
-        response.textContent = "Could not create Serie";
-        return;
-    }
-    
-    response.textContent = "Series successfully created";    
-    input.value = "";
-    get_series();
-}
-
-async function update_serie() {
-    const id = document.getElementById("update_id").value.trim();
-    const name = document.getElementById("update_name").value.trim();
-    const response = document.getElementById("response");
-
-    if (!name || !id) {
-        response.textContent = "Please enter a name and id";
-        return;
-    }
-
-    const result = await update(`/series/${encodeURIComponent(id)}`, { name });
-
-    if (!result) {
-        response.textContent = "Could not update Serie";
-        return;
-    }
-
-    response.textContent = "Series successfully updated";
-    document.getElementById("update_serie").reset();
-    get_series();
-}
-
-async function delete_serie() {
-    const idInput = document.getElementById("delete_id");
-
-    const id = idInput.value.trim();
-
-    if (!id) {
-        response.textContent = "Please enter a id";
-        return;
-    }
-
-    const result = await deletes(`/series/${encodeURIComponent(id)}`);
-
-    if (!result) {
-        response.textContent = "Could not delete Serie";
-        return;
-    }
-
-    response.textContent = "Series successfully deleted";
-    idInput.value = "";
-    get_series();
-}
-
-// Runs directly (once)
+render_nav(null, get_series);
 get_series();
-document.getElementById("caption").textContent = "Series"
-
-// Runs when form is submitted
-document.getElementById("create_serie").addEventListener("submit", (event) => {
-    event.preventDefault();
-    create_serie();
-});
-
-document.getElementById("update_serie").addEventListener("submit", (event) => {
-    event.preventDefault();
-    update_serie();
-});
-
-document.getElementById("delete_serie").addEventListener("submit", (event) => {
-    event.preventDefault();
-    delete_serie();
-});
