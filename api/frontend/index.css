@@ -184,6 +184,52 @@ body {
     background: #8f8584;
 }
 
+.measurement_rows .row {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 48px;
+}
+
+.measurement_rows .edit_button {
+    grid-column: 6;
+}
+
+.measurement_rows .thumbnail {
+    grid-column: 5;
+}
+
+.analysis_rows .row {
+    grid-template-columns: 96px repeat(4, minmax(0, 1fr));
+    column-gap: 12px;
+    padding-left: 13px;
+}
+
+.analysis_rows .thumbnail {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin: 0;
+}
+
+.analysis_rows .thumbnail img {
+    width: 96px;
+    height: 72px;
+}
+
+.row_error {
+    grid-column: 2 / -1;
+    color: #b3261e;
+    font-size: 12px;
+}
+
+.serie_select {
+    max-width: calc(100% - 12px);
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--row);
+    color: var(--ink);
+    font: inherit;
+}
+
 .empty {
     padding: 8px 26px;
     color: var(--muted);

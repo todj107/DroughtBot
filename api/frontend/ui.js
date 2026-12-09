@@ -183,8 +183,8 @@ export function render_nav(view_series_href, on_series_added) {
     });
 
     const analysis = el("a", "", "image analysis");
-    analysis.href = "#";
-    analysis.addEventListener("click", (event) => event.preventDefault());
+    const analysis_serie = get_param("serie_id");
+    analysis.href = `./analysis.html${analysis_serie ? `#serie_id=${analysis_serie}` : ""}`;
 
     links.append(view, add, analysis);
     header.replaceChildren(logo, links);

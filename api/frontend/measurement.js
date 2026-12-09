@@ -33,19 +33,18 @@ function edit_measurement(measurement) {
 function export_measurements(measurements) {
     download_csv(
         `plant_${plant_id}_measurements.csv`,
-        ["id", "plant_id", "start_weight", "water_added", "measured_at"],
-        measurements.map((m) => [m.id, m.plant_id, m.start_weight, m.water_added, m.measured_at])
+        ["id", "plant_id", "start_weight", "water_added", "measured_at", "plant_area_cm2"],
+        measurements.map((m) => [m.id, m.plant_id, m.start_weight, m.water_added, m.measured_at, m.plant_area_cm2])
     );
 }
 
-async function add_thumbnail(row, measurement) {
-    const images = await read(`/measurements/${measurement.id}/images`);
-    if (!images || images.length === 0) return;
+function add_thumbnail(row, measurement) {
+    if (!measurement.image_id) return;
 
     const link = el("a", "thumbnail");
     link.href = `./image.html?measurement_id=${measurement.id}`;
     const image = el("img");
-    image.src = `/images/${images[0].id}/file`;
+    image.src = `/images/${measurement.image_id}/file`;
     image.alt = `Measurement ${measurement.id}`;
     link.appendChild(image);
     row.appendChild(link);
@@ -79,6 +78,7 @@ async function get_measurements() {
             cell("Start weight", measurement.start_weight),
             cell("Water added", measurement.water_added),
             cell("Measured", format_datetime(measurement.measured_at)),
+            cell("Leaf area", measurement.plant_area_cm2 === null ? null : `${measurement.plant_area_cm2.toFixed(1)} cm²`),
             edit_button(() => edit_measurement(measurement))
         );
         list.appendChild(row);

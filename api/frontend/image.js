@@ -1,4 +1,7 @@
 import {read} from "./api.js";
+import {render_nav} from "./ui.js";
+
+render_nav(null);
 
 const params = new URLSearchParams(window.location.search);
 const measurementId = params.get("measurement_id");
