@@ -222,7 +222,8 @@ def start_cycle():
     global _pending, _cycle
     _cycle += 1
     _pending = None
-    request({'cycle': _cycle}, 'station', 'qr', 'read_qr_code')
+    # request({'cycle': _cycle}, 'station', 'qr', 'read_qr_code')
+    on_done({'cycle': _cycle, 'step': 'start'}, None, None)
 
 def finish(reason, status=None, code=None):
     """Go back to idle and, if given, tell the user why on the display."""
@@ -262,7 +263,7 @@ def on_button(node_id, body):
             _pending = None
             resume()
         else:
-            load_node_macs()
+            # load_node_macs()
             start_cycle()
 
     elif body[0] == BUTTON_ABORT:
@@ -325,13 +326,16 @@ def on_done(ctx, result, error):
     if step == 'register':
         register_qr(ctx, result)
 
+    elif step == 'start':
+        confirm(ctx, START_PROCESS, lambda: request(ctx, 'station', 'qr', 'read_qr_code'))
+
     elif step == 'qr':
         plant = handler.api('GET', f'/plants/qr/{result}')
         if plant is None:
             finish(f"no plant with qr code {result!r}", STATUS_ERROR, PLANT_NOT_FOUND)
             return
         ctx['plant'] = plant
-        confirm(ctx, START_PROCESS, lambda: request(ctx, 'station', 'scale', 'read_scale'))
+        request(ctx, 'station', 'scale', 'read_scale')
 
     elif step == 'scale':
         water = round(ctx['plant']['target_weight'] - result)
