@@ -41,6 +41,8 @@ class MeasurementBase(BaseModel):
 class MeasurementsOut(MeasurementBase):
     id: int
     measured_at: datetime
+    image_id: int | None = None
+    plant_area_cm2: float | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -48,6 +50,18 @@ class MeasurementUpdate(BaseModel):
     plant_id: int | None = None
     start_weight: float | None = None
     water_added: float | None = None
+
+
+class AnalysisOut(BaseModel):
+    plant_id: int
+    qr_code: str | None
+    plant_type: str | None
+    measurement_id: int
+    measured_at: datetime
+    image_id: int
+    plant_area_cm2: float | None
+    mean_exg: float | None
+    analysis_error: str | None
 
 
 #### Images
@@ -60,6 +74,9 @@ class ImageBase(BaseModel):
 
 class ImageOut(ImageBase):
     id: int
+    plant_area_cm2: float | None = None
+    mean_exg: float | None = None
+    analysis_error: str | None = None
 
     model_config = ConfigDict(from_attributes=True, val_json_bytes='base64', ser_json_bytes='base64')
 

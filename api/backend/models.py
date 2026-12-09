@@ -34,6 +34,10 @@ class Image(Base):
     id = Column(Integer, primary_key=True)
     measurement_id = Column(Integer, ForeignKey("Measurements.id"), nullable=False)
     image_data = Column(LargeBinary, nullable=True)
+    plant_area_cm2 = Column(Float, nullable=True)
+    mean_exg = Column(Float, nullable=True)
+    analysis_error = Column(String, nullable=True)
+    
 
 class Node(Base):
     __tablename__ = "Nodes"

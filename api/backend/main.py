@@ -7,6 +7,23 @@ from database import get_db
 
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+import cv2
+from CV.analyse_plant import measure_image_bytes
+
+
+def analyse(db_image):
+    db_image.plant_area_cm2 = None
+    db_image.mean_exg = None
+    db_image.analysis_error = None
+    if not db_image.image_data:
+        return
+    try:
+        result = measure_image_bytes(db_image.image_data)
+    except (ValueError, cv2.error) as exc:
+        db_image.analysis_error = str(exc)
+        return
+    db_image.plant_area_cm2 = result["plant_area_cm2"]
+    db_image.mean_exg = result["mean_exg"]
 
 
 app = FastAPI(title="DB API")
@@ -115,6 +132,42 @@ def read_plants_from_serie(serie_id: int, db: Session = Depends(get_db)):
     return db_plants
 
 
+@app.get("/series/{serie_id}/analysis", response_model=list[schemas.AnalysisOut])
+def read_series_analysis(serie_id: int, db: Session = Depends(get_db)):
+    rows = (
+        db.query(
+            models.Plant.id,
+            models.Plant.qr_code,
+            models.Plant.plant_type,
+            models.Measurement.id,
+            models.Measurement.measured_at,
+            models.Image.id,
+            models.Image.plant_area_cm2,
+            models.Image.mean_exg,
+            models.Image.analysis_error,
+        )
+        .join(models.Measurement, models.Measurement.plant_id == models.Plant.id)
+        .join(models.Image, models.Image.measurement_id == models.Measurement.id)
+        .filter(models.Plant.serie_id == serie_id)
+        .order_by(models.Plant.id, models.Measurement.measured_at)
+        .all()
+    )
+
+    return [
+        schemas.AnalysisOut(
+            plant_id=plant_id,
+            qr_code=qr_code,
+            plant_type=plant_type,
+            measurement_id=measurement_id,
+            measured_at=measured_at,
+            image_id=image_id,
+            plant_area_cm2=area,
+            mean_exg=exg,
+            analysis_error=error,
+        )
+        for plant_id, qr_code, plant_type, measurement_id, measured_at, image_id, area, exg, error in rows
+    ]
+
 @app.get("/plants/qr/{qr_code}", response_model=schemas.PlantOut)
 def read_plant_from_qr(qr_code: str, db: Session = Depends(get_db)):
     db_plant = db.query(models.Plant).filter(models.Plant.qr_code == qr_code).first()
@@ -173,11 +226,21 @@ def create_measurement(measurement: schemas.MeasurementBase, db: Session = Depen
 
 @app.get("/plants/{plant_id}/measurements", response_model=list[schemas.MeasurementsOut])
 def read_measurements_from_plant(plant_id: int, db: Session = Depends(get_db)):
-    db_measurements = db.query(models.Measurement).filter(models.Measurement.plant_id == plant_id).all()
-    if not db_measurements:
+    rows = (
+        db.query(models.Measurement, models.Image.id, models.Image.plant_area_cm2)
+        .outerjoin(models.Image, models.Image.measurement_id == models.Measurement.id)
+        .filter(models.Measurement.plant_id == plant_id)
+        .all()
+    )
+    if not rows:
         raise HTTPException(status_code=404, detail="Measurement(s) not found")
-    
-    return db_measurements
+
+    return [
+        schemas.MeasurementsOut.model_validate(measurement).model_copy(
+            update={"image_id": image_id, "plant_area_cm2": area}
+        )
+        for measurement, image_id, area in rows
+    ]
 
 
 @app.patch("/measurements/{measurement_id}", response_model=schemas.MeasurementsOut)
@@ -216,7 +279,7 @@ def delete_measurement(measurement_id: int, db: Session = Depends(get_db)):
 @app.post("/images", response_model=schemas.ImageOut)
 def create_image(image: schemas.ImageBase, db: Session = Depends(get_db)):
     db_image = models.Image(**image.model_dump())
-
+    analyse(db_image)
     db.add(db_image)
     db.commit()
     db.refresh(db_image)
@@ -260,7 +323,10 @@ def update_image(
     update_data = image_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_image, key, value)
-
+    
+    if "image_data" in update_data:
+        analyse(db_image)
+    
     db.commit()
     db.refresh(db_image)
 
