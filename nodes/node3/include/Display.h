@@ -1,29 +1,29 @@
 #pragma once
 #include <Arduino.h>
-#include <Arduino_GFX_Library.h>
-
+#include <Adafruit_GFX.h>
 
 /**
  * Controls the ST7735S display.
  * Provides a header and four text lines for displaying information.
  */
+
+
 class Display
 {
 private:
-    Arduino_DataBus *bus;
-    Arduino_GFX *gfx;
+    Adafruit_GFX *gfx;
 
-    int _width = 320;
-    int _height = 170;
+    int _width = 640;
+    int _height = 480;
 
-    int _head_cursor_y = 20;
-    int _head_box_y[2] = {0, 25};
+    int _head_cursor_y = 50;
+    int _head_box_y[2] = {0, 65};
 
-    int _msg_box_y[2] = {25, 100};
-    int _msg_cursor_y = _msg_box_y[0] + 10;
+    int _msg_box_y[2] = {70, _height - 40};
+    int _msg_cursor_y = _msg_box_y[0] + 30;
 
-    int _btn_box_y[2] = {100, 128};
-    int _btn_cursor_y = 125;
+    int _btn_box_y[2] = {_height-40, _height};
+    int _btn_cursor_y = _height - 10;
     int _btn_cursor_x[3] = {3,40,130}; // CHANGE TO CORRECT POS
     int _btn_length[3] = {0,0,0};
 

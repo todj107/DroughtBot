@@ -16,7 +16,7 @@ public:
     // Destructor (Turns off the spotlight)
     ~SpotlightController();
 
-    static constexpr uint8_t DEFAULT_BRIGHTNESS = (uint8_t)60;
+    static constexpr uint8_t DEFAULT_BRIGHTNESS = (uint8_t)90;
     /**
      * @brief Connect the pin and initilizes the spotlight to zero.
      * @param EN_PIN Logic enable pin number.

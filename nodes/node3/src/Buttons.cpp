@@ -1,7 +1,7 @@
 // Buttons.cpp
 #include "Buttons.h"
 
-static const uint32_t DEBOUNCE_MS = 40; // Worth testing different settings
+static const uint32_t DEBOUNCE_MS = 400; // Worth testing different settings
 
 static volatile bool pressedFlag[Buttons::COUNT];
 static volatile uint32_t lastPress[Buttons::COUNT];

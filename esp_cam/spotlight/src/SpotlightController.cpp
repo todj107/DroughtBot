@@ -13,10 +13,7 @@ void SpotlightController::begin(uint8_t EN_PIN) {
 }
 
 void SpotlightController::change_brightness(uint8_t percent){
-    if (percent < 0) {
-        percent = 0;
-    }
-    else if (percent > 100) {
+    if (percent > 100) {
         percent = 100;
     }
     _brightness = map(percent, 0, 100, 0, 255);

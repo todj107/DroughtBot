@@ -2,7 +2,7 @@
 #include "SpotlightController.h"
 
 // Chnage the pin to match the setup
-constexpr uint8_t EN_PIN = 4;
+constexpr uint8_t EN_PIN = 43;
 
 void setup() {
     Serial.begin(115200);
@@ -27,6 +27,8 @@ void setup() {
         Serial.printf("Brightness: %d%\n", i);
         led.change_brightness(i);
         led.on();
+        delay(2000);
+        led.off();
         delay(2000);
     }
 } // ~SpotlightController calls here

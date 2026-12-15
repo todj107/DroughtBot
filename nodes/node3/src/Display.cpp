@@ -1,78 +1,88 @@
 #include "Display.h"
+#include "Display_ST7701.h"
+#include "I2C_Driver.h"
+#include <algorithm>
+#include <Adafruit_GFX.h>
 #include <Fonts/FreeSans9pt7b.h>
 #include <Fonts/FreeSansBold9pt7b.h>
 
-#define LCD_BL   14
-#define LCD_DC   11
-#define LCD_CS   12
-#define LCD_SCK  10
-#define LCD_MOSI 13
-#define LCD_RST   9
 
-#define INDENT 3
-#define LINE_BREAK 10
 
-/**
- * 
- * Number of characters pert line, with font size,
- *      - 1: 26 chars (size (6x8))
- *      - 2: 13 chars (size (12x16))
- * 
- * God line break size:
- *      - 1: ca 10px
- *      - 2: ca 15px
- */
-
-Display::Display() {
-    bus = new Arduino_HWSPI(
-        LCD_DC,
-        LCD_CS,
-        LCD_SCK,
-        LCD_MOSI
-    );
-
-    gfx = new Arduino_ST7789(
-        bus,
-        LCD_RST,
-        1,          // Rotation
-        true,       // IPS
-        170, 320,   // Resolution
-        35, 0, 35, 0
-    );
-}
-
-bool Display::begin() {
-    if (!gfx->begin()) {
-        return false;
+namespace {
+constexpr int16_t INDENT = 10;
+constexpr uint16_t BLACK=0x0000, WHITE=0xFFFF, CYAN=0x07FF;
+constexpr uint16_t RED=0xF800, GREEN=0x07E0, BLUE=0x001F;
+// Native panel is portrait; map landscape coordinates to native RGB coordinates.
+class RGBGraphics : public Adafruit_GFX {
+public:
+    RGBGraphics() : Adafruit_GFX(640, 480) {}
+    void drawPixel(int16_t x, int16_t y, uint16_t c) override {
+        fillRect(x,y,1,1,c);
     }
+    void fillRect(int16_t x, int16_t y,
+                  int16_t w, int16_t h,
+                  uint16_t c) override {
+        int x0=std::max(0,(int)x), y0=std::max(0,(int)y);
+        int x1=std::min(640,(int)x+w), y1=std::min(480,(int)y+h);
+        if(x0>=x1 || y0>=y1 || !panel_handle) return;
+        // Native rectangle: (479-y, x). Batch up to 8 native rows.
+        static uint16_t pixels[480*8];
+        int nw=y1-y0;
+        std::fill_n(pixels,nw*8,c);
+        for(int ny=x0;ny<x1;ny+=8) {
+            int end=std::min(ny+8,x1);
+            esp_lcd_panel_draw_bitmap(panel_handle,480-y1,ny,480-y0,end,pixels);
+        }
+    }
+};
+RGBGraphics graphics;
+} //namespace
 
-    gfx->fillScreen(RGB565_BLACK);
-    gfx->setTextSize(2);
-    gfx->setTextColor(RGB565_WHITE);
+Display::Display() {}
+bool Display::begin() {
+    I2C_Init();
+    TCA9554PWR_Init(0x00);
+    Set_EXIO(EXIO_PIN8,Low);
+    pinMode(LCD_Backlight_PIN,OUTPUT);
+    digitalWrite(LCD_Backlight_PIN,LOW);
+    LCD_Init();
+    if(!panel_handle) { 
+        Serial.println("LCD initialization failed!");
+        return false; 
+    }
+    gfx=&graphics;
+
+
+    gfx->fillScreen(BLACK);
+    digitalWrite(LCD_Backlight_PIN,HIGH);
+    gfx->setFont(&FreeSansBold9pt7b);
+    gfx->setTextSize(3);
+    gfx->setTextColor(WHITE);
     gfx->setCursor(3, 50);
     gfx->print("DroughtBot v1");
 
     return true;
 }
+
 void Display::clear_header() {
-    gfx->fillRect(0, _head_box_y[0], _width, _head_box_y[1] - _head_box_y[0], RGB565_CYAN);
+    gfx->fillRect(0, _head_box_y[0], _width, _head_box_y[1] - _head_box_y[0], CYAN);
 }
 
 void Display::clear_message() {
-    gfx->fillRect(0, _msg_box_y[0], _width, _msg_box_y[1] - _msg_box_y[0], RGB565_BLACK);
+    gfx->fillRect(0, _msg_box_y[0], _width, _msg_box_y[1] - _msg_box_y[0], BLACK);
 }
 
 void Display::clear_button(int btn) {
     gfx->fillRect(_btn_cursor_x[btn], _btn_box_y[0],
-                  _btn_length[btn], _btn_box_y[1] - _btn_box_y[0], RGB565_BLACK);
+                  _btn_length[btn], _btn_box_y[1] - _btn_box_y[0], BLACK);
 }
 
 void Display::set_header(char *text) {
     clear_header();
     gfx->setFont(&FreeSansBold9pt7b);
-    gfx->setTextSize(1);
+    gfx->setTextSize(3);
     gfx->setTextWrap(false);
-    gfx->setTextColor(RGB565_BLACK);
+    gfx->setTextColor(BLACK);
     gfx->setCursor(INDENT, _head_cursor_y);
     gfx->print(text);
 }
@@ -80,10 +90,10 @@ void Display::set_header(char *text) {
 void Display::set_message(char *text) {
     clear_message();
     gfx->setFont(&FreeSans9pt7b);
-    gfx->setTextSize(1);
+    gfx->setTextSize(2);
     gfx->setTextWrap(true);
-    gfx->setTextColor(RGB565_WHITE);
-    gfx->setCursor(INDENT, _msg_box_y[0] + 18);   // baseline, not top
+    gfx->setTextColor(WHITE);
+    gfx->setCursor(INDENT, _msg_cursor_y);   // baseline, not top
     gfx->print(text);
 }
 
@@ -91,9 +101,9 @@ void Display::set_button(int btn, char *text) {
     clear_button(btn);                            // uses the previous text's width
 
     gfx->setFont(&FreeSans9pt7b);
-    gfx->setTextSize(1);
+    gfx->setTextSize(2);
     gfx->setTextWrap(false);
-    gfx->setTextColor(RGB565_WHITE);
+    gfx->setTextColor(WHITE);
 
     int16_t x1, y1;
     uint16_t w, h;

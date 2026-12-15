@@ -12,7 +12,7 @@
 #define BTN3 2
 
 Buttons btn;
-uint8_t button_pins[3] = {38, 39, 40};
+uint8_t button_pins[3] = {43, 44, 0};
 Display disp;
 
 bool display_is_working = true;
@@ -50,14 +50,17 @@ void setup() {
 void loop() {    
     if (btn.pressed(BTN1)) {
         // Do something
+        Serial.println("Button1 pressed");
         sendButton(EspNowProtocol::ButtonId::Start);
     }
     if (btn.pressed(BTN2)) {
         // Do something
+        Serial.println("Button2 pressed");
         sendButton(EspNowProtocol::ButtonId::Series);
     }
     if (btn.pressed(BTN3)) {
         // Do something 
+        Serial.println("Button3 pressed");
         sendButton(EspNowProtocol::ButtonId::Abort);
     }
 
