@@ -194,37 +194,37 @@ def get_series_plants(serie_id):
 def save_qr_code(plant_id, qr_code):
     return handler.api('PATCH', f'/plants/{plant_id}', {'qr_code': qr_code})  # None = failed
 
+# def start_reading_series():
+#     """Show series id and plant count, then wait for OK."""
+#     global _pending, _cycle
+#     load_node_macs()
+#     inout = node_for('inout')
+#     if inout is None:
+#         finish("inout node is not connected")
+#         return
+
+#     series = get_latest_series()
+#     if not series:
+#         finish("No series found", STATUS_ERROR, NO_SERIES)
+#         return
+
+#     plants = get_series_plants(series['id'])
+#     if not plants:
+#         finish("No plants in series found", STATUS_ERROR, NO_SERIES)
+#         return
+
+#     # each value is sent to the node as one byte
+#     if series['id'] > 255 or len(plants) > 255:
+#         finish("series id or plant count does not fit in one byte [NEED TO FIX THIS]",
+#                STATUS_ERROR, SYSTEM_ERROR)
+#         return
+
+#     _cycle += 1
+#     ctx = {'cycle': _cycle, 'plants': sorted(plants, key=lambda p: p['id']), 'index': 0, 'seen': set()}
+#     _pending = {'ctx': ctx, 'resume': lambda: read_plant_qr(ctx)}
+#     handler.send_request(inout, 'series_info', (series['id'], len(plants)))
+
 def start_reading_series():
-    """Show series id and plant count, then wait for OK."""
-    global _pending, _cycle
-    load_node_macs()
-    inout = node_for('inout')
-    if inout is None:
-        finish("inout node is not connected")
-        return
-
-    series = get_latest_series()
-    if not series:
-        finish("No series found", STATUS_ERROR, NO_SERIES)
-        return
-
-    plants = get_series_plants(series['id'])
-    if not plants:
-        finish("No plants in series found", STATUS_ERROR, NO_SERIES)
-        return
-
-    # each value is sent to the node as one byte
-    if series['id'] > 255 or len(plants) > 255:
-        finish("series id or plant count does not fit in one byte [NEED TO FIX THIS]",
-               STATUS_ERROR, SYSTEM_ERROR)
-        return
-
-    _cycle += 1
-    ctx = {'cycle': _cycle, 'plants': sorted(plants, key=lambda p: p['id']), 'index': 0, 'seen': set()}
-    _pending = {'ctx': ctx, 'resume': lambda: read_plant_qr(ctx)}
-    handler.send_request(inout, 'series_info', (series['id'], len(plants)))
-
-def send_series():
     # Get the latest 10 series
     series = handler.api('GET', '/series/latest')
     series_ids = series['id']
@@ -237,7 +237,7 @@ def send_series():
     for i in range(len(series_ids)):
         handler.send_request(inout, 'get_series', (i, series_ids[i]))
         
-    
+
 
 
 def read_plant_qr(ctx):
