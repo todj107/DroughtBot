@@ -227,7 +227,7 @@ def save_qr_code(plant_id, qr_code):
 def start_reading_series():
     # Get the latest 10 series
     series = handler.api('GET', '/series/latest')
-    series_ids = series['id']
+    series_ids = [s['id'] for s in series]
 
     inout = node_for('inout')
     handler.send_request(inout, 'get_series_start', (len(series_ids), 0))
