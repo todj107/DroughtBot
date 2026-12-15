@@ -32,7 +32,7 @@
 
 #define ESP_PANEL_LCD_WIDTH                       (480)
 #define ESP_PANEL_LCD_HEIGHT                      (640)
-#define ESP_PANEL_LCD_RGB_TIMING_FREQ_HZ          (30 * 1000 * 1000)
+#define ESP_PANEL_LCD_RGB_TIMING_FREQ_HZ          (20 * 1000 * 1000) // Changed from 30 to 20MHz
 #define ESP_PANEL_LCD_RGB_TIMING_HPW              (10)
 #define ESP_PANEL_LCD_RGB_TIMING_HBP              (70)
 #define ESP_PANEL_LCD_RGB_TIMING_HFP              (60)

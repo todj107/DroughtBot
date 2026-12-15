@@ -19,7 +19,7 @@ private:
 
     int _btn_box_y[2] = {_height-50, _height};
     int _btn_cursor_y = _height - 10;
-    int _btn_cursor_x[3] = {70,300,630}; // CHANGE TO CORRECT POS
+    int _btn_cursor_x[3] = {84,264,630}; // CHANGE TO CORRECT POS
     int _btn_length[3] = {0,0,0};
 
 
@@ -52,4 +52,6 @@ public:
     void clear_button();
 
     void clear_header();
+
+    void choose_series(uint8_t nr_of_series, uint8_t series_ids[10]);
 };

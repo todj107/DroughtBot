@@ -18,6 +18,9 @@ Display disp;
 bool display_is_working = true;
 char *btn_message[3];
 
+uint8_t nr_of_series = 0;
+uint8_t series_ids[10];
+
 // Functions
 void commandHandler(uint32_t requestId, const char* command, const uint8_t* params);
 
@@ -42,6 +45,14 @@ void setup() {
         Serial.println("Error: Initilizing communication failed.");
         delay(5000);
         esp_restart();
+    }
+
+    if (display_is_working){
+        DisplayMessages::button(STATUS_READY, START_SCREEN, btn_message);
+
+        disp.set_header("Ready");
+        disp.set_button(btn_message);
+        disp.set_message(DisplayMessages::ready(START_SCREEN));
     }
 
     // Register nodes own handler function
@@ -126,13 +137,38 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         return;
     }
 
+    else if (strcmp(command, "get_series_start") == 0) {
+        if (!params[0]) {
+            sendError(requestId, INCORRECT_PARAMS);
+            return;
+        }
+        nr_of_series = params[0];
+        sendOk(requestId);
+    }
+
+    // params[0] index of series. params[1] series id.
+    else if (strcmp(command, "get_series") == 0) {
+        if (!params[1]) {
+            sendError(requestId, INCORRECT_PARAMS);
+            return;
+        }
+        series_ids[params[0]] = params[1];
+        sendOk(requestId);
+    }
+
+    else if (strcmp(command, "choose_series") == 0) {
+        disp.choose_series(nr_of_series, series_ids);
+    }
+
     else if (strcmp(command, "series_info") == 0) {
         sendOk(requestId);
+        DisplayMessages::button(STATUS_READY, btn_message);
 
         disp.set_header("Series info");
         char message[100];
         snprintf(message, sizeof(message), "Series %u has %u plants. Press OK to start\n", params[0], params[1]);
         disp.set_message(message);
+        disp.set_button(btn_message);
 
         return;
     }

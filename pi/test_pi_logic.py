@@ -55,6 +55,7 @@ STATUS_WARNING = 4   # NEW, must be added to espnow_protocol.h and the inout nod
                      # Not fatal: OK retries. The code is an ErrorCode.
                      # (STATUS_ERROR: the cycle is over, OK goes to the start screen)
 
+# READY CODES
 START_PROCESS  = 1   # "Place the plant on the scale and press OK when ready"
 START_WATERING = 2   # "Put the pump-handle inside the soil and press OK when ready"
 START_IMAGE    = 3   # "Remove the pump-handle and press OK when ready to take image"
@@ -222,6 +223,22 @@ def start_reading_series():
     ctx = {'cycle': _cycle, 'plants': sorted(plants, key=lambda p: p['id']), 'index': 0, 'seen': set()}
     _pending = {'ctx': ctx, 'resume': lambda: read_plant_qr(ctx)}
     handler.send_request(inout, 'series_info', (series['id'], len(plants)))
+
+def send_series():
+    # Get the latest 10 series
+    series = handler.api('GET', '/series/latest')
+    series_ids = series['id']
+
+    inout = node_for('inout')
+    handler.send_request(inout, 'get_series_start', (len(series_ids), 0))
+
+    time.sleep(0.01)
+
+    for i in range(len(series_ids)):
+        handler.send_request(inout, 'get_series', (i, series_ids[i]))
+        
+    
+
 
 def read_plant_qr(ctx):
     print(f"Reading QR for plant {ctx['index'] + 1} of {len(ctx['plants'])}")

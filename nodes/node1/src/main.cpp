@@ -30,7 +30,7 @@ float run(float stop);
 
 void setup() {
     Serial.begin(115200);
-    delay(3000);
+    delay(1000);
 
     // Start qr-scanner
     qr.begin(QR_RX_PIN, QR_TX_PIN);
@@ -113,14 +113,12 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
     // Compare command
     if (strcmp(command, "read_qr_code") == 0) {
         sendOk(requestId);
-        Serial.println("Read QR-Code");                 // DEBUGG (REMOVE LATER)
-
         // Make scanner ready
         qr.start_scan();
 
         // Take scan measurements
         char qr_string[QR_BUFFER_SIZE];
-        if (!qr.get_qrcode(qr_string, 10000)) {
+        if (!qr.get_qrcode(qr_string, 30000)) { // 30s timeout time
             sendError(requestId, QR_SCANNER_ERROR);
             return;
         }
@@ -133,7 +131,6 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
 
     else if (strcmp(command, "read_scale") == 0) {
         sendOk(requestId);
-        Serial.println("Read Scale");                   // DEBUGG (REMOVE LATER)
 
         scale.reset_to_start_offset();
         delay(500);
@@ -147,7 +144,6 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
 
     else if(strcmp(command, "water_process") == 0) {
         sendOk(requestId);
-        Serial.println("Start Watering process");       // DEBUGG (REMOVE LATER)
 
         float target_weight = params[0];
         if (target_weight <= 0){
@@ -159,10 +155,6 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         busy = true;
         abortRequested = false;
         float end_weight = waterProcess(target_weight);
-        if (end_weight == INTERNAL_PROCESS_ABORTED) {
-            sendError(requestId, ABORTED_PROCESS);
-            return;
-        }
         busy = false;
         if (end_weight == INTERNAL_PROCESS_ABORTED) {
             sendError(requestId, ABORTED_PROCESS);
@@ -208,11 +200,6 @@ float waterProcess(float target_weight) {
     pump.stop();
 
     float final_value = scale.get_stable_reading(20);
-    // Debugging
-    Serial.print("\nStop value: ");
-    Serial.println(stop_value);
-    Serial.print("Avg after: ");
-    Serial.println(final_value);
 
     return final_value;
 }
@@ -234,7 +221,6 @@ float run(float stop) {
         }
         
         value = scale.get_stable_reading();
-        Serial.println(value);                  // Remove after testing
     } while (value < stop);
 
     return value;

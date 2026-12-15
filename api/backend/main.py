@@ -60,12 +60,12 @@ def read_series(
     return db_series
 
 # Get latest series
-@app.get("/series/latest", response_model=schemas.SerieOut)
+@app.get("/series/latest", response_model=list[schemas.SerieOut])
 def read_latest_series(db: Session = Depends(get_db)):
-    db_serie = db.query(models.Serie).order_by(models.Serie.id.desc()).first()
-    if db_serie is None:
+    db_series = db.query(models.Serie).order_by(models.Serie.id.desc()).limit(10).all()
+    if db_series is None:
         raise HTTPException(status_code=404, detail="No series found")
-    return db_serie
+    return db_series
 
 # Update a Serie
 @app.patch("/series/{serie_id}", response_model=schemas.SerieOut)

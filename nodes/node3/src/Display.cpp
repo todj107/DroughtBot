@@ -9,7 +9,8 @@
 
 
 namespace {
-constexpr int16_t INDENT = 10;
+char buffer[32];
+constexpr int16_t INDENT = 3;
 constexpr uint16_t BLACK=0x0000, WHITE=0xFFFF, CYAN=0x07FF;
 constexpr uint16_t RED=0xF800, GREEN=0x07E0, BLUE=0x001F;
 // Native panel is portrait; map landscape coordinates to native RGB coordinates.
@@ -58,12 +59,6 @@ bool Display::begin() {
     gfx->fillScreen(BLACK);
     delay(50);
     digitalWrite(LCD_Backlight_PIN,HIGH);
-    gfx->setFont(&FreeSansBold9pt7b);
-
-    gfx->setTextSize(3);
-    gfx->setTextColor(WHITE);
-    gfx->setCursor(3, 50);
-    gfx->print("DroughtBot v1");
 
     return true;
 }
@@ -103,6 +98,8 @@ void Display::set_message(char *text) {
 }
 
 void Display::set_button(char *text[3]) {
+    
+    // ... existing body ...
     clear_button();                            // uses the previous text's width
 
     gfx->setFont(&FreeSans9pt7b);
@@ -113,6 +110,7 @@ void Display::set_button(char *text[3]) {
     int16_t x1, y1;
     uint16_t w, h;
     for (int i = 0; i < 3; i++) {
+        uint32_t t0 = micros();
         gfx->getTextBounds(text[i], _btn_cursor_x[i], _btn_cursor_y, &x1, &y1, &w, &h);
 
         if (i == 2) {
@@ -125,5 +123,19 @@ void Display::set_button(char *text[3]) {
         }
         
         gfx->print(text[i]);
+        Serial.printf("btn%d draw=%lu us  heap=%u  psram=%u\n",
+                  i, (unsigned long)(micros() - t0),
+                  ESP.getFreeHeap(), ESP.getFreePsram());
+    }   
+}
+
+void Display::choose_series(uint8_t nr_of_series, uint8_t series_ids[10]) {
+    // line toggle 20px
+    clear_message();
+    gfx->setTextSize(1);
+    for (uint8_t i = 0; i < nr_of_series; i++) {
+        gfx->setCursor(INDENT, _msg_cursor_y + i*20);
+        snprintf(buffer, sizeof(buffer), "Series id: %d", series_ids[i]);
+        gfx->print(buffer);
     }
 }

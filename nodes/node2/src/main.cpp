@@ -18,7 +18,7 @@ void warm_up(uint8_t n);
 
 void setup() {
     Serial.begin(115200);
-    delay(3000);
+    delay(1000);
 
     light.begin(LIGHT_EN_PIN);
 

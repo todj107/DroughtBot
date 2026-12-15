@@ -100,7 +100,7 @@ inline char *error(uint8_t ERROR_CODE) {
         return "ERROR: No series with plants found";
  
     case QR_NOT_SAVED:
-        return "WARNING: QR-code not saved. Check the plant and press OK to retry";
+        return "WARNING: QR-code not saved. \nCheck the plant and press OK to retry";
  
     default:
         return "Invalid ERROR_CODE.";
@@ -116,10 +116,10 @@ inline char *ready(uint8_t READY_CODE) {
         return "Put the pump-handle inside the soil and press OK when ready";
  
     case START_IMAGE:
-        return "Remove the pump-handle and press OK when ready to take image of the plant";
+        return "Remove the pump-handle and press \nOK when ready to take image of the plant";
  
     case NEXT_PLANT:
-        return "QR-code saved. Show the next plant and press OK";
+        return "QR-code saved. \nShow the next plant and press OK";
  
     case SERIES_DONE:
         return "All plants in the series are registered. Press OK to return";
@@ -129,10 +129,10 @@ inline char *ready(uint8_t READY_CODE) {
         return "Done. Press OK to return to the start screen";
  
     case ENOUGH_WATER:
-        return "Plant needs no water. Press OK to return to the start screen";
+        return "Plant needs no water. \nPress OK to return to the start screen";
  
     case START_SCREEN:
-        return "Press Plant to start a plant, or Series to register a series";
+        return "Press 'Plant' to start a plant-cycle, or \n'Series' to register a series";
  
     default:
         return "Invalid ready code";
