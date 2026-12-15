@@ -76,9 +76,9 @@ void Display::clear_message() {
     gfx->fillRect(0, _msg_box_y[0], _width, _msg_box_y[1] - _msg_box_y[0], BLACK);
 }
 
-void Display::clear_button(int btn) {
-    gfx->fillRect(_btn_cursor_x[btn], _btn_box_y[0],
-                  _btn_length[btn], _btn_box_y[1] - _btn_box_y[0], BLACK);
+void Display::clear_button() {
+    gfx->fillRect(0, _btn_box_y[0],
+                  _width, _btn_box_y[1] - _btn_box_y[0], BLACK);
 }
 
 void Display::set_header(char *text) {
@@ -93,6 +93,7 @@ void Display::set_header(char *text) {
 
 void Display::set_message(char *text) {
     clear_message();
+    gfx->setTextWrap(true);
     gfx->setFont(&FreeSans9pt7b);
     gfx->setTextSize(2);
     gfx->setTextWrap(true);
@@ -101,8 +102,8 @@ void Display::set_message(char *text) {
     gfx->print(text);
 }
 
-void Display::set_button(int btn, char *text) {
-    clear_button(btn);                            // uses the previous text's width
+void Display::set_button(char *text[3]) {
+    clear_button();                            // uses the previous text's width
 
     gfx->setFont(&FreeSans9pt7b);
     gfx->setTextSize(2);
@@ -111,9 +112,18 @@ void Display::set_button(int btn, char *text) {
 
     int16_t x1, y1;
     uint16_t w, h;
-    gfx->getTextBounds(text, _btn_cursor_x[btn], _btn_cursor_y, &x1, &y1, &w, &h);
-    _btn_length[btn] = w + 4;                     // small margin
+    for (int i = 0; i < 3; i++) {
+        gfx->getTextBounds(text[i], _btn_cursor_x[i], _btn_cursor_y, &x1, &y1, &w, &h);
 
-    gfx->setCursor(_btn_cursor_x[btn], _btn_cursor_y);
-    gfx->print(text);
+        if (i == 2) {
+            Serial.println(w);
+            gfx->setCursor(_btn_cursor_x[i] - w, _btn_cursor_y);
+        }
+        else {
+            Serial.println(w);
+            gfx->setCursor(_btn_cursor_x[i] - w/2, _btn_cursor_y);
+        }
+        
+        gfx->print(text[i]);
+    }
 }

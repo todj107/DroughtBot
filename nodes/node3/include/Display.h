@@ -2,11 +2,6 @@
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
 
-/**
- * Controls the ST7735S display.
- * Provides a header and four text lines for displaying information.
- */
-
 
 class Display
 {
@@ -24,7 +19,7 @@ private:
 
     int _btn_box_y[2] = {_height-50, _height};
     int _btn_cursor_y = _height - 10;
-    int _btn_cursor_x[3] = {3,100,600}; // CHANGE TO CORRECT POS
+    int _btn_cursor_x[3] = {70,300,630}; // CHANGE TO CORRECT POS
     int _btn_length[3] = {0,0,0};
 
 
@@ -50,11 +45,11 @@ public:
 
     void set_message(char *text);
 
-    void set_button(int btn, char *text);
+    void set_button(char *text[3]);
 
     void clear_message();
 
-    void clear_button(int btn);
+    void clear_button();
 
     void clear_header();
 };
