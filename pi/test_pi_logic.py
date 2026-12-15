@@ -237,7 +237,7 @@ def start_reading_series():
     for i in range(len(series_ids)):
         handler.send_request(inout, 'get_series', (i, series_ids[i]))
         
-
+    handler.send_request(inout, 'choose_series', (0,0))
 
 
 def read_plant_qr(ctx):
