@@ -22,9 +22,9 @@ private:
     int _msg_box_y[2] = {70, _height - 40};
     int _msg_cursor_y = _msg_box_y[0] + 30;
 
-    int _btn_box_y[2] = {_height-40, _height};
+    int _btn_box_y[2] = {_height-50, _height};
     int _btn_cursor_y = _height - 10;
-    int _btn_cursor_x[3] = {3,40,130}; // CHANGE TO CORRECT POS
+    int _btn_cursor_x[3] = {3,100,600}; // CHANGE TO CORRECT POS
     int _btn_length[3] = {0,0,0};
 
 
@@ -47,15 +47,6 @@ public:
      * @param text Text to display in the header.
      */
     void set_header(char *text);
-
-    /**
-     * Write text to one of the four information lines.
-     * Clears the previous text on the selected line.
-     *
-     * @param line Line number (0-3).
-     * @param text Text to display.
-     */
-    // void set_line(int line, char *text);
 
     void set_message(char *text);
 

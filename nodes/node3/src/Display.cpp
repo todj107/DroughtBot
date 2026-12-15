@@ -16,12 +16,12 @@ constexpr uint16_t RED=0xF800, GREEN=0x07E0, BLUE=0x001F;
 class RGBGraphics : public Adafruit_GFX {
 public:
     RGBGraphics() : Adafruit_GFX(640, 480) {}
+
     void drawPixel(int16_t x, int16_t y, uint16_t c) override {
         fillRect(x,y,1,1,c);
     }
-    void fillRect(int16_t x, int16_t y,
-                  int16_t w, int16_t h,
-                  uint16_t c) override {
+
+    void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) override {
         int x0=std::max(0,(int)x), y0=std::max(0,(int)y);
         int x1=std::min(640,(int)x+w), y1=std::min(480,(int)y+h);
         if(x0>=x1 || y0>=y1 || !panel_handle) return;
@@ -34,11 +34,13 @@ public:
             esp_lcd_panel_draw_bitmap(panel_handle,480-y1,ny,480-y0,end,pixels);
         }
     }
-};
+};//Class
+
 RGBGraphics graphics;
 } //namespace
 
 Display::Display() {}
+
 bool Display::begin() {
     I2C_Init();
     TCA9554PWR_Init(0x00);
@@ -46,16 +48,18 @@ bool Display::begin() {
     pinMode(LCD_Backlight_PIN,OUTPUT);
     digitalWrite(LCD_Backlight_PIN,LOW);
     LCD_Init();
+    delay(150);
     if(!panel_handle) { 
         Serial.println("LCD initialization failed!");
         return false; 
     }
+
     gfx=&graphics;
-
-
     gfx->fillScreen(BLACK);
+    delay(50);
     digitalWrite(LCD_Backlight_PIN,HIGH);
     gfx->setFont(&FreeSansBold9pt7b);
+
     gfx->setTextSize(3);
     gfx->setTextColor(WHITE);
     gfx->setCursor(3, 50);

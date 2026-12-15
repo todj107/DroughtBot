@@ -16,6 +16,7 @@ uint8_t button_pins[3] = {43, 44, 0};
 Display disp;
 
 bool display_is_working = true;
+char *btn_message[3];
 
 // Functions
 void commandHandler(uint32_t requestId, const char* command, const uint8_t* params);
@@ -99,18 +100,29 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         sendOk(requestId);
 
         if (params[0] == STATUS_ERROR) {
+            DisplayMessages::button(STATUS_ERROR, btn_message);
             // Display header and message
             disp.set_header("Error");
+            for (int i = 0; i<3; i++) 
+                disp.set_button(i, btn_message[i]);
             disp.set_message(DisplayMessages::error(params[1]));
         }
 
         else if (params[0] == STATUS_READY) {
+            DisplayMessages::button(STATUS_READY, params[1], btn_message);
+
             disp.set_header("Ready");
+            for (int i = 0; i<3; i++) 
+                disp.set_button(i, btn_message[i]);
             disp.set_message(DisplayMessages::ready(params[1]));
         }
 
         else if (params[0] == STATUS_RUNNING) {
+            DisplayMessages::button(STATUS_RUNNING, btn_message);
+
             disp.set_header("Running");
+            for (int i = 0; i<3; i++) 
+                disp.set_button(i, btn_message[i]);
             disp.set_message(DisplayMessages::running(params[1]));
         }
 

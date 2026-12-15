@@ -1,14 +1,15 @@
 #pragma once
-
+ 
 #include <Arduino.h>
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
-
+ 
 enum StatusCode : uint8_t {
     STATUS_ERROR = 1,
     STATUS_RUNNING = 2,
     STATUS_READY = 3,
+    STATUS_WARNING = 4,
 };
  
 enum ErrorCode : uint8_t {
@@ -27,6 +28,7 @@ enum ErrorCode : uint8_t {
     NODE_TIMEOUT = 13,
     SYSTEM_ERROR = 14,
     NO_SERIES = 15,
+    QR_NOT_SAVED = 16,   // shown with STATUS_WARNING
 }; // enum ErrorCode
  
 enum ReadyCode : uint8_t {
@@ -35,9 +37,10 @@ enum ReadyCode : uint8_t {
     START_IMAGE = 3,
     NEXT_PLANT = 4,
     SERIES_DONE = 5,
-    RETRY_QR = 6,
+    // 6 is unused (was RETRY_QR, now QR_NOT_SAVED shown as a warning)
     CYCLE_DONE = 7,
     ENOUGH_WATER = 8, // The plant did not need any water
+    START_SCREEN   = 9
 }; 
  
 enum RunningCode : uint8_t {
@@ -96,6 +99,9 @@ inline char *error(uint8_t ERROR_CODE) {
     case NO_SERIES:
         return "ERROR: No series with plants found";
  
+    case QR_NOT_SAVED:
+        return "WARNING: QR-code not saved. Check the plant and press OK to retry";
+ 
     default:
         return "Invalid ERROR_CODE.";
     }
@@ -116,16 +122,17 @@ inline char *ready(uint8_t READY_CODE) {
         return "QR-code saved. Show the next plant and press OK";
  
     case SERIES_DONE:
-        return "All plants in the series are registered";
+        return "All plants in the series are registered. Press OK to return";
  
-    case RETRY_QR:
-        return "QR-code not saved. Check the plant and press OK to retry";
  
     case CYCLE_DONE:
-        return "Done. Press OK to start the next plant";
+        return "Done. Press OK to return to the start screen";
  
     case ENOUGH_WATER:
-        return "Plant needs no water. Press OK for the next plant";
+        return "Plant needs no water. Press OK to return to the start screen";
+ 
+    case START_SCREEN:
+        return "Press Plant to start a plant, or Series to register a series";
  
     default:
         return "Invalid ready code";
@@ -150,7 +157,66 @@ inline char *running(uint8_t RUNNING_CODE) {
         return "Invalid running code";
     }
 }
+ 
+// Button labels for a status alone: [0] OK, [1] other button, [2] Abort.
+// STATUS_READY also depends on the ready code, so use the overload below when the code is known.
+inline void button(uint8_t STATUS_CODE, char *button_message[3]) {
+    switch (STATUS_CODE) {
+    case STATUS_READY:
+        button_message[0] = "OK";
+        button_message[1] = "-";
+        button_message[2] = "Abort";
+        return;
+    case STATUS_WARNING:    // not fatal, OK retries
+        button_message[0] = "Retry";
+        button_message[1] = "-";
+        button_message[2] = "Abort";
+        return;
+    case STATUS_RUNNING:
+        button_message[0] = "-";
+        button_message[1] = "-";
+        button_message[2] = "Abort";
+        return;
+    case STATUS_ERROR:      // the cycle is over, OK shows the start screen
+        button_message[0] = "Return";
+        button_message[1] = "-";
+        button_message[2] = "-";
+        return;
+ 
+    default:
+        button_message = NULL;
+        return;
+    }
+}
+ 
+// Same, but also knows the code, so the labels match what the Pi does with each button.
+inline void button(uint8_t STATUS_CODE, uint8_t CODE, char *button_message[3]) {
+    button(STATUS_CODE, button_message);
+    if (STATUS_CODE != STATUS_READY) {
+        return;
+    }
+    switch (CODE) {
+    case START_WATERING:    // the other button skips the watering
+    case START_IMAGE:       // the other button skips the image
+        button_message[1] = "Skip";
+        return;
+    case SERIES_DONE:       // finished: OK shows the start screen, nothing to abort
+    case CYCLE_DONE:
+    case ENOUGH_WATER:
+        button_message[0] = "Return";
+        button_message[2] = "-";
+        return;
+    case START_SCREEN:
+        button_message[0] = "Plant";
+        button_message[1] = "Series";
+        button_message[2] = "-";
+        return;
+    default:
+        return;
+    }
+}
 }// namespace DisplayMessages
+ 
 
 namespace EspNowProtocol {
 

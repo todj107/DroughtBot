@@ -26,10 +26,12 @@ void ST7701_CS_Dis(){
   vTaskDelay(pdMS_TO_TICKS(10));
 }
 void ST7701_Reset(){
-  Set_EXIO(EXIO_PIN1,Low);
-  vTaskDelay(pdMS_TO_TICKS(10));
   Set_EXIO(EXIO_PIN1,High);
-  vTaskDelay(pdMS_TO_TICKS(50));
+  vTaskDelay(pdMS_TO_TICKS(10));
+  Set_EXIO(EXIO_PIN1,Low);
+  vTaskDelay(pdMS_TO_TICKS(20));
+  Set_EXIO(EXIO_PIN1,High);
+  vTaskDelay(pdMS_TO_TICKS(150));
 }
 void ST7701_Init()
 {

@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Decides what to do: reacts to buttons and node answers, sends the requests.
 Saving data is done by pi_serial_handler.py.
-
-The brain is always in one of three states:
-  idle            - not _busy and _pending is None, OK starts a cycle
+ 
+The brain is always in one of four states:
+  start screen     - idle, the inout node shows START_SCREEN.
+                     OK starts a plant cycle, the other button starts series registration.
+  showing a result - _result: a done/error/abort message stays on the display until
+                     OK is pressed, which goes to the start screen (it does not start a cycle)
   waiting for node - _busy, OK is ignored until the result arrives
   waiting for OK   - _pending is set, OK runs the next step
+ 
+Every way out of a cycle (done, error, abort) goes through finish(), which shows the
+message and waits for OK.
 """
 
 import functools
@@ -17,6 +23,7 @@ _pending = None  # {'ctx': ctx, 'resume': callable} — set while waiting for co
 _busy = False    # True while waiting for a node to deliver its result
 _cycle = 0       # raised on every start/abort so late results can be ignored
 _retry = None    # (due time, cycle, action) — a busy node to ask again
+_result = False  # True while a done/error/abort message waits for OK
 
 # series ID will be set dynamically based on the QR code of the plant.
 SERIE_ID = None
