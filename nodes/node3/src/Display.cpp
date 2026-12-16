@@ -127,8 +127,14 @@ void Display::set_button(char *text[3]) {
 }
 
 void Display::mark_series(int i, uint8_t id) {
-    gfx->fillRect(0, _msg_cursor_y + (i-1)*40 + 5, _width, 40, WHITE);
-    gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+    if (i > _break) {
+        gfx->fillRect(_width/2, _msg_cursor_y + (i -2- _break)*40 + 5, _width/2, 40, WHITE);
+        gfx->setCursor(_width/2, _msg_cursor_y + (i-1-_break)*40);
+    }
+    else {
+        gfx->fillRect(0, _msg_cursor_y + (i-1)*40 + 5, _width/2 - 5, 40, WHITE);
+        gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+    }
     char buffer[32];
     snprintf(buffer, sizeof(buffer), "Series id: %d", id);
     gfx->setTextColor(BLACK);
@@ -137,8 +143,15 @@ void Display::mark_series(int i, uint8_t id) {
 }
 
 void Display::unmark_series(int i, uint8_t id) {
-    gfx->fillRect(0, _msg_cursor_y + (i-1)*40 + 5, _width, 40, BLACK);
-    gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+    if (i > _break) {
+        gfx->fillRect(_width/2, _msg_cursor_y + (i -2- _break)*40 + 5, _width/2, 40, BLACK);
+        gfx->setCursor(_width/2, _msg_cursor_y + (i-1-_break)*40);
+    }
+    else {
+        gfx->fillRect(0, _msg_cursor_y + (i-1)*40 + 5, _width/2 - 5, 40, BLACK);
+        gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+    }
+    
     char buffer[32];
     snprintf(buffer, sizeof(buffer), "Series id: %d", id);
     gfx->setTextColor(WHITE);
@@ -151,7 +164,13 @@ void Display::choose_series(uint8_t nr_of_series, uint8_t series_ids[10]) {
     gfx->setTextSize(2);
     char buffer[32];
     for (int i = 0; i < nr_of_series; i++) {
-        gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+        if (i > _break) {
+            gfx->setCursor(_width/2, _msg_cursor_y + (i-1-_break)*40);
+        }
+        else {
+            gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+        }
+
         snprintf(buffer, sizeof(buffer), "Series id: %d", series_ids[i]);
         gfx->print(buffer);
     }

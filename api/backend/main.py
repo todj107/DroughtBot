@@ -62,7 +62,7 @@ def read_series(
 # Get latest series
 @app.get("/series/latest", response_model=list[schemas.SerieOut])
 def read_latest_series(db: Session = Depends(get_db)):
-    db_series = db.query(models.Serie).order_by(models.Serie.id.desc()).limit(10).all()
+    db_series = db.query(models.Serie).order_by(models.Serie.id.desc()).limit(16).all()
     if db_series is None:
         raise HTTPException(status_code=404, detail="No series found")
     return db_series

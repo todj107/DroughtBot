@@ -22,6 +22,7 @@ private:
     int _btn_cursor_x[3] = {84,264,630}; // CHANGE TO CORRECT POS
     int _btn_length[3] = {0,0,0};
 
+    int _break = 7;
 
 public:
     /**

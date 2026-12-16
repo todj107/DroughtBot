@@ -98,7 +98,7 @@ TIMEOUTS = {
 RETRY_DELAY = 3    # seconds before asking a busy node again
 MAX_RETRIES = 5    # give up on a busy node after this many retries
 
-MAX_SERIES_CHOICES = 10   # how many of the latest series the user can choose from
+MAX_SERIES_CHOICES = 16   # how many of the latest series the user can choose from
 
 def load_node_macs():
     nodes = handler.api('GET', '/nodes')

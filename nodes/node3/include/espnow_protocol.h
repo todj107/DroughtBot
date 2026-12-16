@@ -126,7 +126,7 @@ inline char *ready(uint8_t READY_CODE) {
  
  
     case CYCLE_DONE:
-        return "Done. \nPress OK to return to the start screen";
+        return "Done. \nPress 'Return' to return to start screen. \nPress 'Plant' for new plant";
  
     case ENOUGH_WATER:
         return "Plant needs no water. \nPress OK to return to the start screen";
@@ -201,9 +201,13 @@ inline void button(uint8_t STATUS_CODE, uint8_t CODE, char *button_message[3]) {
         button_message[1] = "Skip";
         return;
     case SERIES_DONE:       // finished: OK shows the start screen, nothing to abort
-    case CYCLE_DONE:
     case ENOUGH_WATER:
         button_message[0] = "Return";
+        button_message[2] = "-";
+        return;
+    case CYCLE_DONE:
+        button_message[0] = "Return";
+        button_message[1] = "Plant";
         button_message[2] = "-";
         return;
     case START_SCREEN:
