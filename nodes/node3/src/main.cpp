@@ -151,6 +151,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
     }
 
     else if (strcmp(command, "choose_series") == 0) {
+        sendOk(requestId);
         disp.choose_series(nr_of_series, series_ids);
 
         int j = 0;
