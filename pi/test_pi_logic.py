@@ -92,7 +92,7 @@ TIMEOUTS = {
     'water': 240,
     'image': 240,
     'register': 60,
-    'choose': 240,     # the user picks a series on the inout node
+    'choose': 120,     # the user picks a series on the inout node
 }
 
 RETRY_DELAY = 3    # seconds before asking a busy node again
@@ -230,8 +230,9 @@ def save_qr_code(plant_id, qr_code):
 
 def start_reading_series():
     """Send the latest series to the inout node and wait while the user chooses one.
-    The node answers choose_series with the chosen series id, on_done ('choose')
-    then continues in series_chosen()."""
+    The list goes out one request at a time, each when the node has acked the one before
+    (send_series_list). The node answers choose_series with the chosen series id,
+    on_done ('choose') then continues in series_chosen()."""
     global _cycle, _busy
     inout = node_for('inout')
     if inout is None:
@@ -252,17 +253,33 @@ def start_reading_series():
         return
 
     _cycle += 1
-    ctx = {'cycle': _cycle, 'step': 'choose', 'series_ids': series_ids}
+    ctx = {'cycle': _cycle, 'step': 'series_list', 'series_ids': series_ids, 'list_sent': 0}
 
-    handler.send_request(inout, 'get_series_start', (len(series_ids), 0))
-    time.sleep(0.01)
-    for i, serie_id in enumerate(series_ids):
-        handler.send_request(inout, 'get_series', (i, serie_id))
-
-    # the node answers when the user has chosen. This is sent without show(): the
-    # node is already showing the list, a "running" screen would cover it.
     _busy = True
-    handler.send_request(inout, 'choose_series', (0, 0), ctx=ctx, timeout=TIMEOUTS['choose'])
+    send_series_list(ctx)
+
+def send_series_list(ctx):
+    """Send the next request of the series list. on_done calls this again when the node
+    has acked the previous one, so requests never go out back to back (they got lost
+    when they did). The last one is choose_series, which the node answers when the user
+    has chosen. These are sent without show(): the node is already showing the list,
+    a "running" screen would cover it."""
+    inout = node_for('inout')
+    if inout is None:
+        finish("inout node is not connected")
+        return
+
+    series_ids = ctx['series_ids']
+    n = ctx['list_sent']
+    ctx['list_sent'] = n + 1
+
+    if n == 0:
+        handler.send_request(inout, 'get_series_start', (len(series_ids), 0), ctx=ctx, ack_only=True)
+    elif n <= len(series_ids):
+        handler.send_request(inout, 'get_series', (n - 1, series_ids[n - 1]), ctx=ctx, ack_only=True)
+    else:
+        ctx['step'] = 'choose'
+        handler.send_request(inout, 'choose_series', (0, 0), ctx=ctx, timeout=TIMEOUTS['choose'])
 
 def series_chosen(ctx, serie_id):
     """The user chose a series on the inout node: load its plants, then wait for OK to scan the first."""
@@ -449,7 +466,10 @@ def on_done(ctx, result, error):
         finish(f"{step} failed: {error}", STATUS_ERROR, error_code(error))
         return
 
-    if step == 'choose':
+    if step == 'series_list':
+        send_series_list(ctx)     # the node acked, send the next one
+
+    elif step == 'choose':
         series_chosen(ctx, result)
 
     elif step == 'register':

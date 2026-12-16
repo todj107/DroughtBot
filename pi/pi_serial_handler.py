@@ -35,7 +35,7 @@ next_request_id = 1
 # (node_id, transfer_id) -> {'request_id': int, 'parts': {chunk_index: bytes}}
 active_transfers = {}
 
-# request_id -> {'ctx': dict, 'deadline': float, 'timeout': float}
+# request_id -> {'ctx': dict, 'deadline': float, 'timeout': float, 'ack_only': bool}
 # ctx['step'] decides how the node's answer is saved.
 pending = {}
 
@@ -175,11 +175,14 @@ SAVERS = {
 
 ############ Requests and responses ############
 
-def send_request(node_id, command, params=(0, 0), ctx=None, timeout=10):
+def send_request(node_id, command, params=(0, 0), ctx=None, timeout=10, ack_only=False):
     """Send a request to a node via the hub and return its id.
 
     The node has ACK_TIMEOUT seconds to answer "ok", then `timeout` seconds to send
     its result. If either runs out, on_done gets an error.
+
+    ack_only: for requests the node only answers "ok" to. The ack is then the result:
+    on_done(ctx, 'ok', None) is called when it arrives, and `timeout` is not used.
     """
     global next_request_id
     
@@ -194,6 +197,7 @@ def send_request(node_id, command, params=(0, 0), ctx=None, timeout=10):
             'ctx': ctx,
             'deadline': time.monotonic() + ACK_TIMEOUT,
             'timeout': timeout,
+            'ack_only': ack_only,
         }
     
     print(f"Request {request_id} to node {node_id}: {command} {tuple(params)}")
@@ -225,6 +229,10 @@ def handle_node_message(request_id, body):
     
     # the node acks right away, the real answer comes later under the same id
     if body == b'ok':
+        if entry['ack_only']:
+            del pending[request_id]
+            on_done(entry['ctx'], 'ok', None)
+            return
         entry['deadline'] = time.monotonic() + entry['timeout']
         return
     

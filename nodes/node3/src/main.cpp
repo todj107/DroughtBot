@@ -21,6 +21,8 @@ char *btn_message[3];
 uint8_t nr_of_series = 0;
 uint8_t series_ids[10];
 
+bool running = false;
+
 // Functions
 void commandHandler(uint32_t requestId, const char* command, const uint8_t* params);
 
@@ -79,6 +81,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         sendOk(requestId);
         // Abort work (does nothing right now)
         Serial.println("Work aborted");
+        running = false;
         return;
     }
 
@@ -103,7 +106,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
             return;
         }
         sendOk(requestId);
-
+        running = false;
         if (params[0] == STATUS_ERROR) {
             DisplayMessages::button(STATUS_ERROR, btn_message);
             // Display header and message
@@ -148,6 +151,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         }
         series_ids[params[0]] = params[1];
         sendOk(requestId);
+        Serial.println("Added one series");
     }
 
     else if (strcmp(command, "choose_series") == 0) {
@@ -156,13 +160,16 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
 
         int j = 0;
         disp.mark_series(j, series_ids[j]);
+        running = true;
+        Serial.printf("# of series: %d\n", nr_of_series);
         while (true) {
             if (btn.pressed(BTN1)) {
                 sendResponseValue(requestId, series_ids[j%nr_of_series]);
                 return;
             }
             if (btn.pressed(BTN2)) {
-                disp.unmark_series(j, series_ids[j%nr_of_series]);
+                disp.unmark_series(j%nr_of_series, series_ids[j%nr_of_series]);
+                delay(10);
                 j += 1;
                 disp.mark_series(j, series_ids[j%nr_of_series]);
             }
@@ -171,7 +178,9 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
                 return;
             }
             delay(10);
-            handleRequest();
+            // handleRequest();
+            if (!running)
+                return;
         }
     }
 
