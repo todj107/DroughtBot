@@ -64,10 +64,10 @@ inline char *error(uint8_t ERROR_CODE) {
         return "ERROR: Scale initialization failed";
  
     case NODE_BUSY:
-        return "WARNING: Node is busy, command ignored.";
+        return "WARNING: Node is busy, command ignored";
  
     case ABORTED_PROCESS:
-        return "WARNING: Process have been aborted.";
+        return "WARNING: Process have been aborted";
  
     case CAMERA_INIT_FAILED:
         return "ERROR: Camera initialization failed";
@@ -103,30 +103,30 @@ inline char *error(uint8_t ERROR_CODE) {
         return "WARNING: QR-code not saved. \nCheck the plant and press OK to retry";
  
     default:
-        return "Invalid ERROR_CODE.";
+        return "Invalid ERROR_CODE";
     }
 }
  
 inline char *ready(uint8_t READY_CODE) {
     switch (READY_CODE) {
     case START_PROCESS:
-        return "Place the plant on the scale and press OK when ready";
+        return "Place the plant on the scale. \nPress OK when ready";
  
     case START_WATERING:
-        return "Put the pump-handle inside the soil and press OK when ready";
+        return "Put the pump-handle inside the soil. \nPress OK when ready";
  
     case START_IMAGE:
-        return "Remove the pump-handle and press \nOK when ready to take image of the plant";
+        return "Remove the pump-handle.\nPress OK to take picture of the plant";
  
     case NEXT_PLANT:
         return "QR-code saved. \nShow the next plant and press OK";
  
     case SERIES_DONE:
-        return "All plants in the series are registered. Press OK to return";
+        return "All plants in the series are registered";
  
  
     case CYCLE_DONE:
-        return "Done. Press OK to return to the start screen";
+        return "Done. \nPress OK to return to the start screen";
  
     case ENOUGH_WATER:
         return "Plant needs no water. \nPress OK to return to the start screen";

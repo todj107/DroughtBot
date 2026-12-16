@@ -101,6 +101,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
          * Structrue: params[0]: Status code (e.g. error), params[1]: message code.
          * These are coupled to the codes defined in espnow_protocol.
          */
+        Serial.printf("# of series: %d\n", nr_of_series);
         if (!params[0]) {
             sendError(requestId, INCORRECT_PARAMS);
             return;
@@ -151,17 +152,17 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         }
         series_ids[params[0]] = params[1];
         sendOk(requestId);
-        Serial.println("Added one series");
     }
 
     else if (strcmp(command, "choose_series") == 0) {
         sendOk(requestId);
         disp.choose_series(nr_of_series, series_ids);
+        btn_message[0] = "OK"; btn_message[1] = "-->"; btn_message[2] = "Abort";
+        disp.set_button(btn_message);
 
         int j = 0;
         disp.mark_series(j, series_ids[j]);
         running = true;
-        Serial.printf("# of series: %d\n", nr_of_series);
         while (true) {
             if (btn.pressed(BTN1)) {
                 sendResponseValue(requestId, series_ids[j%nr_of_series]);
@@ -171,14 +172,14 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
                 disp.unmark_series(j%nr_of_series, series_ids[j%nr_of_series]);
                 delay(10);
                 j += 1;
-                disp.mark_series(j, series_ids[j%nr_of_series]);
+                disp.mark_series(j%nr_of_series, series_ids[j%nr_of_series]);
             }
             if (btn.pressed(BTN3)) {
                 sendButton(EspNowProtocol::ButtonId::Abort);
                 return;
             }
             delay(10);
-            // handleRequest();
+            handleRequest();
             if (!running)
                 return;
         }

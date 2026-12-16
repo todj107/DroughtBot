@@ -9,7 +9,7 @@
 
 
 namespace {
-constexpr int16_t INDENT = 3;
+constexpr int16_t INDENT = 1;
 constexpr uint16_t BLACK=0x0000, WHITE=0xFFFF, CYAN=0x07FF;
 constexpr uint16_t RED=0xF800, GREEN=0x07E0, BLUE=0x001F;
 // Native panel is portrait; map landscape coordinates to native RGB coordinates.
