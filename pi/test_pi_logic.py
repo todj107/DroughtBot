@@ -354,7 +354,7 @@ def on_tick():
 
 @_safe
 def on_button(node_id, body):
-    global _pending, _cycle, _result
+    global _pending, _cycle
     if not body:
         return
 
@@ -382,12 +382,7 @@ def on_button(node_id, body):
             finish("aborted", STATUS_ERROR, ABORTED_PROCESS)
 
     elif body[0] == BUTTON_OTHER:
-        if _result is not None:
-            if _result:
-                _result = False
-                start_cycle()
-
-        elif _pending is not None:
+        if _pending is not None:
             # waiting for OK: the other button skips this step, where that is possible
             skip = _pending.get('skip')
             if skip is None:
