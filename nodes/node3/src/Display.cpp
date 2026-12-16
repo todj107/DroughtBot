@@ -158,7 +158,7 @@ void Display::unmark_series(int i, uint8_t id) {
     gfx->print(buffer);
 }
 
-void Display::choose_series(uint8_t nr_of_series, uint8_t series_ids[10]) {
+void Display::choose_series(uint8_t nr_of_series, uint8_t series_ids[16]) {
     // line toggle 20px
     clear_message();
     gfx->setTextSize(2);

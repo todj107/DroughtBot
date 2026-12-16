@@ -19,7 +19,7 @@ bool display_is_working = true;
 char *btn_message[3];
 
 uint8_t nr_of_series = 0;
-uint8_t series_ids[10];
+uint8_t series_ids[16];
 
 bool running = false;
 
