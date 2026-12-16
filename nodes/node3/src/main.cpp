@@ -143,7 +143,7 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
         sendOk(requestId);
     }
 
-    // params[0] index of series. params[1] series id.
+    // params[0] index of series. params[1] series id
     else if (strcmp(command, "get_series") == 0) {
         if (!params[1]) {
             sendError(requestId, INCORRECT_PARAMS);
