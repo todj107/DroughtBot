@@ -61,18 +61,12 @@ void setup() {
 
 void loop() {    
     if (btn.pressed(BTN1)) {
-        // Do something
-        Serial.println("Button1 pressed");
         sendButton(EspNowProtocol::ButtonId::Start);
     }
     if (btn.pressed(BTN2)) {
-        // Do something
-        Serial.println("Button2 pressed");
         sendButton(EspNowProtocol::ButtonId::Series);
     }
     if (btn.pressed(BTN3)) {
-        // Do something 
-        Serial.println("Button3 pressed");
         sendButton(EspNowProtocol::ButtonId::Abort);
     }
 
@@ -158,6 +152,26 @@ void commandHandler(uint32_t requestId, const char* command, const uint8_t* para
 
     else if (strcmp(command, "choose_series") == 0) {
         disp.choose_series(nr_of_series, series_ids);
+
+        int j = 0;
+        disp.mark_series(j, series_ids[j]);
+        while (true) {
+            if (btn.pressed(BTN1)) {
+                sendResponseValue(requestId, series_ids[j%nr_of_series]);
+                return;
+            }
+            if (btn.pressed(BTN2)) {
+                disp.unmark_series(j, series_ids[j%nr_of_series]);
+                j += 1;
+                disp.mark_series(j, series_ids[j%nr_of_series]);
+            }
+            if (btn.pressed(BTN3)) {
+                sendButton(EspNowProtocol::ButtonId::Abort);
+                return;
+            }
+            delay(10);
+            handleRequest();
+        }
     }
 
     else if (strcmp(command, "series_info") == 0) {

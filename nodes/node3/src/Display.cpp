@@ -9,7 +9,6 @@
 
 
 namespace {
-char buffer[32];
 constexpr int16_t INDENT = 3;
 constexpr uint16_t BLACK=0x0000, WHITE=0xFFFF, CYAN=0x07FF;
 constexpr uint16_t RED=0xF800, GREEN=0x07E0, BLUE=0x001F;
@@ -98,9 +97,7 @@ void Display::set_message(char *text) {
 }
 
 void Display::set_button(char *text[3]) {
-    
-    // ... existing body ...
-    clear_button();                            // uses the previous text's width
+    clear_button();
 
     gfx->setFont(&FreeSans9pt7b);
     gfx->setTextSize(2);
@@ -129,12 +126,32 @@ void Display::set_button(char *text[3]) {
     }   
 }
 
+void Display::mark_series(int i, uint8_t id) {
+    gfx->fillRect(0, _msg_cursor_y + (i-1)*40 + 5, _width, 40, WHITE);
+    gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+    char buffer[32];
+    snprintf(buffer, sizeof(buffer), "Series id: %d", id);
+    gfx->setTextColor(BLACK);
+    gfx->print(buffer);
+    gfx->setTextColor(WHITE);
+}
+
+void Display::unmark_series(int i, uint8_t id) {
+    gfx->fillRect(0, _msg_cursor_y + (i-1)*40 + 5, _width, 40, BLACK);
+    gfx->setCursor(INDENT, _msg_cursor_y + i*40);
+    char buffer[32];
+    snprintf(buffer, sizeof(buffer), "Series id: %d", id);
+    gfx->setTextColor(WHITE);
+    gfx->print(buffer);
+}
+
 void Display::choose_series(uint8_t nr_of_series, uint8_t series_ids[10]) {
     // line toggle 20px
     clear_message();
-    gfx->setTextSize(1);
-    for (uint8_t i = 0; i < nr_of_series; i++) {
-        gfx->setCursor(INDENT, _msg_cursor_y + i*20);
+    gfx->setTextSize(2);
+    char buffer[32];
+    for (int i = 0; i < nr_of_series; i++) {
+        gfx->setCursor(INDENT, _msg_cursor_y + i*40);
         snprintf(buffer, sizeof(buffer), "Series id: %d", series_ids[i]);
         gfx->print(buffer);
     }

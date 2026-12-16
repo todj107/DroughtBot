@@ -7,7 +7,8 @@ The brain is always in one of four states:
                      OK starts a plant cycle, the other button starts series registration.
   showing a result - _result: a done/error/abort message stays on the display until
                      OK is pressed, which goes to the start screen (it does not start a cycle)
-  waiting for node - _busy, OK is ignored until the result arrives
+  waiting for node - _busy, OK is ignored until the result arrives (this includes
+                     the user choosing a series on the inout node)
   waiting for OK   - _pending is set, OK runs the next step. A warning (STATUS_WARNING,
                      e.g. a failed QR save) works the same way: OK retries.
                      If the prompt has a 'skip', the other button runs it instead
@@ -91,10 +92,13 @@ TIMEOUTS = {
     'water': 240,
     'image': 240,
     'register': 60,
+    'choose': 240,     # the user picks a series on the inout node
 }
 
 RETRY_DELAY = 3    # seconds before asking a busy node again
 MAX_RETRIES = 5    # give up on a busy node after this many retries
+
+MAX_SERIES_CHOICES = 10   # how many of the latest series the user can choose from
 
 def load_node_macs():
     nodes = handler.api('GET', '/nodes')
@@ -225,20 +229,70 @@ def save_qr_code(plant_id, qr_code):
 #     handler.send_request(inout, 'series_info', (series['id'], len(plants)))
 
 def start_reading_series():
-    # Get the latest 10 series
-    series = handler.api('GET', '/series/latest')
-    series_ids = [s['id'] for s in series]
-
+    """Send the latest series to the inout node and wait while the user chooses one.
+    The node answers choose_series with the chosen series id, on_done ('choose')
+    then continues in series_chosen()."""
+    global _cycle, _busy
     inout = node_for('inout')
+    if inout is None:
+        finish("inout node is not connected")
+        return
+
+    series = handler.api('GET', '/series/latest')
+    if isinstance(series, dict):    # a single series instead of a list
+        series = [series]
+    if not series:
+        finish("No series found", STATUS_ERROR, NO_SERIES)
+        return
+
+    series_ids = [s['id'] for s in series[:MAX_SERIES_CHOICES]]
+    # each value is sent to the node as one byte
+    if max(series_ids) > 255:
+        finish("series id does not fit in one byte [NEED TO FIX THIS]", STATUS_ERROR, SYSTEM_ERROR)
+        return
+
+    _cycle += 1
+    ctx = {'cycle': _cycle, 'step': 'choose', 'series_ids': series_ids}
+
     handler.send_request(inout, 'get_series_start', (len(series_ids), 0))
-
     time.sleep(0.01)
+    for i, serie_id in enumerate(series_ids):
+        handler.send_request(inout, 'get_series', (i, serie_id))
 
-    for i in range(len(series_ids)):
-        handler.send_request(inout, 'get_series', (i, series_ids[i]))
-        
-    handler.send_request(inout, 'choose_series', (0,0))
+    # the node answers when the user has chosen. This is sent without show(): the
+    # node is already showing the list, a "running" screen would cover it.
+    _busy = True
+    handler.send_request(inout, 'choose_series', (0, 0), ctx=ctx, timeout=TIMEOUTS['choose'])
 
+def series_chosen(ctx, serie_id):
+    """The user chose a series on the inout node: load its plants, then wait for OK to scan the first."""
+    global _pending, _busy
+    inout = node_for('inout')
+    if inout is None:
+        finish("inout node is not connected")
+        return
+
+    if serie_id not in ctx['series_ids']:
+        finish(f"series {serie_id!r} was not one of the choices", STATUS_ERROR, SYSTEM_ERROR)
+        return
+
+    plants = get_series_plants(serie_id)
+    if not plants:
+        finish(f"No plants in series {serie_id} found", STATUS_ERROR, NO_SERIES)
+        return
+
+    if len(plants) > 255:
+        finish("plant count does not fit in one byte [NEED TO FIX THIS]", STATUS_ERROR, SYSTEM_ERROR)
+        return
+
+    ctx['serie_id'] = serie_id
+    ctx['plants'] = sorted(plants, key=lambda p: p['id'])
+    ctx['index'] = 0
+    ctx['seen'] = set()
+
+    _busy = False
+    _pending = {'ctx': ctx, 'resume': lambda: read_plant_qr(ctx), 'skip': None}
+    handler.send_request(inout, 'series_info', (serie_id, len(plants)))
 
 def read_plant_qr(ctx):
     print(f"Reading QR for plant {ctx['index'] + 1} of {len(ctx['plants'])}")
@@ -395,7 +449,10 @@ def on_done(ctx, result, error):
         finish(f"{step} failed: {error}", STATUS_ERROR, error_code(error))
         return
 
-    if step == 'register':
+    if step == 'choose':
+        series_chosen(ctx, result)
+
+    elif step == 'register':
         register_qr(ctx, result)
 
     elif step == 'start':

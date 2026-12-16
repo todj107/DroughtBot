@@ -53,5 +53,9 @@ public:
 
     void clear_header();
 
+    void mark_series(int i, uint8_t id);
+
+    void unmark_series(int i, uint8_t id);
+
     void choose_series(uint8_t nr_of_series, uint8_t series_ids[10]);
 };

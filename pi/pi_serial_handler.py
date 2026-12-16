@@ -129,6 +129,10 @@ def parse_value(body):
 def save_qr(ctx, body):
     return body.decode('utf-8').strip()
 
+def save_choice(ctx, body):
+    # the inout node answers choose_series with "ok:<series id>"
+    return parse_value(body)
+
 def save_scale(ctx, body):
     start_weight = parse_value(body)
     measurement = api('POST', '/measurements', {
@@ -163,6 +167,7 @@ def save_image(ctx, body):
 SAVERS = {
     'qr': save_qr,
     'register': save_qr,   # same decoding; brain.py saves it to the plant
+    'choose': save_choice, # the series the user chose on the inout node
     'scale': save_scale,
     'water': save_water,
     'image': save_image,
