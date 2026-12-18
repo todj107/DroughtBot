@@ -1,5 +1,5 @@
 """
-V 1.0
+V 1.1
 
 Authors:
     Oscar Årebäck
@@ -10,7 +10,7 @@ Run info
 Required packages:
     opencv-python-headless numpy
 
-Rund code:
+Run with a full camera frame:
     python analyse_plant.py plant.jpg
     python analyse_plant.py < plant.jpg
 
@@ -20,8 +20,8 @@ Output:
     "mean_exg": 0.4821
     }
 """
-    
-  
+
+
 import argparse
 import json
 import sys
@@ -29,7 +29,20 @@ import sys
 import cv2
 import numpy as np
 
-MARKER_SIZE = 20.0  # mm
+MARKER_SIZE = 20.0  # square side in mm
+ROI_X = (0.25, 0.80)  # fractions of full image width
+ROI_Y = (0.20, 0.80)  # fractions of full image height
+
+
+def crop_roi(img):
+    """Select the marker and pot without resizing or changing the input."""
+    height, width = img.shape[:2]
+    x1, x2 = (int(width * fraction) for fraction in ROI_X)
+    y1, y2 = (int(height * fraction) for fraction in ROI_Y)
+    if not (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height):
+        raise ValueError("Invalid region of interest for this image")
+    return img[y1:y2, x1:x2].copy()
+
 
 def measure_image_bytes(blob):
     """Accept bytes"""
@@ -38,18 +51,19 @@ def measure_image_bytes(blob):
         raise ValueError("Could not decode image")
     return measure_plant(img)
 
-def clean_mask(mask):
+
+def clean_mask(mask, kernel_size=3):
     """Remove small objects and fill small gaps."""
-    kernel = np.ones((3, 3), np.uint8)
+    kernel = np.ones((kernel_size, kernel_size), np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
     return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
 
 
 def calibrate(hsv):
     """Detect the red square and return mm² per pixel."""
-    mask1 = cv2.inRange(hsv, (0, 100, 70), (10, 255, 255))
-    mask2 = cv2.inRange(hsv, (170, 100, 70), (179, 255, 255))
-    mask = clean_mask(cv2.bitwise_or(mask1, mask2))
+    mask1 = cv2.inRange(hsv, (0, 140, 70), (10, 255, 255))
+    mask2 = cv2.inRange(hsv, (170, 140, 70), (179, 255, 255))
+    mask = clean_mask(cv2.bitwise_or(mask1, mask2), kernel_size=5)
 
     contours, _ = cv2.findContours(
         mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
@@ -58,7 +72,8 @@ def calibrate(hsv):
 
     for contour in contours:
         # Reject small objects
-        if cv2.contourArea(contour) < 100:
+        area = cv2.contourArea(contour)
+        if area < 100:
             continue
 
         # Require four corners and a convex shape
@@ -104,8 +119,9 @@ def segment_plant(hsv):
 
 def measure_plant(img):
     """Calculate projected plant area and mean normalized Excess Green."""
-    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    roi = crop_roi(img)
+    hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    roi_rgb = cv2.cvtColor(roi, cv2.COLOR_BGR2RGB)
 
     mm2_per_pixel = calibrate(hsv)
     plant_mask = segment_plant(hsv)
@@ -115,7 +131,7 @@ def measure_plant(img):
     plant_area_cm2 = plant_area_px * mm2_per_pixel / 100
 
     # Extract and normalize the RGB values of plant pixels
-    pixels = img_rgb[plant_mask > 0].astype(float)
+    pixels = roi_rgb[plant_mask > 0].astype(float)
     r, g, b = pixels.T
     total = r + g + b + 1e-8
     r, g, b = r / total, g / total, b / total
@@ -159,4 +175,5 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
 
